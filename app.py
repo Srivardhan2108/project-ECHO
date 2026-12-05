@@ -334,10 +334,16 @@ if "latest_alerts" not in st.session_state:
 # --- Sidebar: API Key + Knowledge Ingestion ---
 with st.sidebar:
     st.header("1. Setup")
+    default_key = os.getenv("GEMINI_API_KEY", "")
+    if not default_key:
+        try:
+            default_key = st.secrets.get("GEMINI_API_KEY", "")
+        except Exception:
+            default_key = ""
     api_key = st.text_input(
         "Gemini API Key",
         type="password",
-        value=os.getenv("GEMINI_API_KEY", ""),
+        value=default_key,
         help="Get a free key at aistudio.google.com",
     )
 
@@ -359,18 +365,15 @@ with st.sidebar:
             alerts = []
             vec = None
 
-            default_key = os.getenv("GEMINI_API_KEY", "")
-    if not default_key:
-        try:
-            default_key = st.secrets.get("GEMINI_API_KEY", "")
-        except Exception:
-            default_key = ""
-    api_key = st.text_input(
-        "Gemini API Key",
-        type="password",
-        value=default_key,
-        help="Get a free key at aistudio.google.com",
-    )
+            if api_key:
+                with st.spinner("Extracting knowledge, indexing vector, & checking Echo Alerts..."):
+                    client = genai.Client(api_key=api_key)
+                    extracted = extract_knowledge_units(client, doc_title.strip(), content)
+                    vec = get_embedding(client, f"{doc_title.strip()}\n{content}")
+                    alerts = discover_forgotten_knowledge(
+                        client, f"Title: {doc_title.strip()}\n{content}", st.session_state.memory
+                    )
+
             st.session_state.memory.append(
                 {
                     "id": new_id,

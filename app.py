@@ -260,9 +260,9 @@ def render_knowledge_graph(memory_records):
             nodes.append({
                 "id": doc_id,
                 "label": f"{doc_id}\n{rec['title'][:22]}",
-                "color": "#4F8BF9",
+                "color": {"background": "#6366F1", "border": "#818CF8"},
                 "shape": "box",
-                "font": {"color": "#ffffff"},
+                "font": {"color": "#ffffff", "face": "Inter, sans-serif"},
             })
             seen_nodes.add(doc_id)
 
@@ -272,9 +272,9 @@ def render_knowledge_graph(memory_records):
                 nodes.append({
                     "id": ent_id,
                     "label": ent,
-                    "color": "#10B981",
+                    "color": {"background": "#06B6D4", "border": "#22D3EE"},
                     "shape": "ellipse",
-                    "font": {"color": "#ffffff"},
+                    "font": {"color": "#0B0F19", "face": "Inter, sans-serif"},
                 })
                 seen_nodes.add(ent_id)
             edges.append({"from": doc_id, "to": ent_id, "label": "mentions"})
@@ -285,10 +285,10 @@ def render_knowledge_graph(memory_records):
                 nodes.append({
                     "id": tag_id,
                     "label": f"#{tag}",
-                    "color": "#F59E0B",
+                    "color": {"background": "#F59E0B", "border": "#FBBF24"},
                     "shape": "dot",
-                    "size": 12,
-                    "font": {"color": "#e5e7eb"},
+                    "size": 11,
+                    "font": {"color": "#E2E8F0", "face": "Inter, sans-serif"},
                 })
                 seen_nodes.add(tag_id)
             edges.append({"from": doc_id, "to": tag_id, "dashes": True})
@@ -298,7 +298,14 @@ def render_knowledge_graph(memory_records):
       <head>
         <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
         <style>
-          #graph {{ width: 100%; height: 500px; background: #0e1117; border: 1px solid #262730; border-radius: 8px; }}
+          body {{ margin: 0; background: transparent; }}
+          #graph {{
+            width: 100%;
+            height: 500px;
+            background: radial-gradient(circle at top, #131B2E 0%, #0B0F19 100%);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: 14px;
+          }}
         </style>
       </head>
       <body>
@@ -310,7 +317,7 @@ def render_knowledge_graph(memory_records):
           const data = {{ nodes, edges }};
           const options = {{
             physics: {{ stabilization: true }},
-            edges: {{ color: "#6b7280", font: {{ size: 10, color: "#9ca3af" }} }}
+            edges: {{ color: "rgba(148, 163, 184, 0.45)", font: {{ size: 10, color: "#94A3B8" }} }}
           }};
           new vis.Network(container, data, options);
         </script>
@@ -320,10 +327,152 @@ def render_knowledge_graph(memory_records):
     components.html(html, height=520)
 
 
-# --- Page Setup ---
+# --- Page Setup & Custom Minimal Theme ---
 st.set_page_config(page_title="Project Echo", page_icon="🧠", layout="wide")
-st.title("🧠 Project Echo — Organizational Memory")
-st.caption("Semantic retrieval, forgotten knowledge discovery, conflict detection, and knowledge graph.")
+
+st.markdown("""
+<style>
+  /* Base canvas */
+  .stApp {
+    background: radial-gradient(circle at 15% 0%, #151C33 0%, #0B0F19 48%, #090C14 100%);
+    color: #E2E8F0;
+  }
+  [data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0F1526 0%, #0B0F19 100%);
+    border-right: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  .block-container {
+    padding-top: 2rem;
+    padding-bottom: 2.5rem;
+    max-width: 1120px;
+  }
+
+  /* Hero Header */
+  .echo-hero {
+    padding: 1.4rem 1.8rem;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(6, 182, 212, 0.08));
+    border: 1px solid rgba(129, 140, 248, 0.25);
+    margin-bottom: 1.25rem;
+  }
+  .echo-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #22D3EE;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    margin-bottom: 0.55rem;
+  }
+  .echo-title {
+    font-size: 2.1rem;
+    font-weight: 800;
+    margin: 0;
+    background: linear-gradient(90deg, #F8FAFC 0%, #A5B4FC 55%, #22D3EE 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .echo-subtitle {
+    color: #94A3B8;
+    font-size: 0.96rem;
+    margin: 0.35rem 0 0 0;
+  }
+
+  /* Minimal Metric Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.9rem;
+    margin-bottom: 1.35rem;
+  }
+  .kpi-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 14px;
+    padding: 0.95rem 1.15rem;
+  }
+  .kpi-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94A3B8;
+  }
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    margin-top: 0.2rem;
+  }
+  .kpi-indigo { color: #818CF8; }
+  .kpi-cyan   { color: #22D3EE; }
+  .kpi-amber  { color: #FBBF24; }
+
+  /* Pill Tabs */
+  .stTabs [data-baseweb="tab-list"] {
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 0.35rem;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  .stTabs [data-baseweb="tab"] {
+    border-radius: 9px;
+    padding: 0.45rem 1rem;
+    color: #94A3B8;
+    font-weight: 500;
+  }
+  .stTabs [aria-selected="true"] {
+    background: linear-gradient(90deg, #6366F1, #06B6D4) !important;
+    color: #FFFFFF !important;
+    font-weight: 600;
+  }
+  .stTabs [data-baseweb="tab-highlight"] {
+    display: none;
+  }
+
+  /* Buttons */
+  .stButton > button {
+    border-radius: 10px;
+    font-weight: 600;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    background: linear-gradient(90deg, #6366F1 0%, #4F46E5 100%);
+    color: #FFFFFF;
+    transition: all 0.2s ease;
+  }
+  .stButton > button:hover {
+    border-color: #22D3EE;
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.35);
+  }
+
+  /* Expanders & Chat */
+  [data-testid="stExpander"] {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 12px;
+    margin-bottom: 0.55rem;
+  }
+  [data-testid="stChatMessage"] {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.6rem;
+  }
+  .tag-pill {
+    display: inline-block;
+    font-size: 0.76rem;
+    color: #FBBF24;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    padding: 0.14rem 0.55rem;
+    border-radius: 999px;
+    margin-right: 0.35rem;
+  }
+</style>
+""", unsafe_allow_html=True)
 
 if "memory" not in st.session_state:
     st.session_state.memory = load_memory()
@@ -332,9 +481,39 @@ if "messages" not in st.session_state:
 if "latest_alerts" not in st.session_state:
     st.session_state.latest_alerts = []
 
+# --- Hero + Minimal Stats ---
+total_docs = len(st.session_state.memory)
+total_decisions = sum(len(r.get("decisions", [])) for r in st.session_state.memory)
+unique_entities = len({e for r in st.session_state.memory for e in r.get("entities", [])})
+
+st.markdown("""
+<div class="echo-hero">
+  <div class="echo-badge">● AI Organizational Memory</div>
+  <h1 class="echo-title">Project Echo</h1>
+  <p class="echo-subtitle">Semantic retrieval, forgotten knowledge discovery, conflict detection, and live knowledge graph.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown(f"""
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Memory Records</div>
+    <div class="kpi-value kpi-indigo">{total_docs}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Decisions Tracked</div>
+    <div class="kpi-value kpi-cyan">{total_decisions}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Connected Entities</div>
+    <div class="kpi-value kpi-amber">{unique_entities}</div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
 # --- Sidebar: API Key + Knowledge Ingestion ---
 with st.sidebar:
-    st.header("1. Setup")
+    st.markdown("### ⚙️ Setup")
     default_key = os.getenv("GEMINI_API_KEY", "")
     if not default_key:
         try:
@@ -348,7 +527,7 @@ with st.sidebar:
         help="Get a free key at aistudio.google.com",
     )
 
-    st.header("2. Add to Memory")
+    st.markdown("### 📥 Add to Memory")
     doc_title = st.text_input("Title", placeholder="e.g., Billing Service Timeout Note")
     source_type = st.selectbox(
         "Source Type", ["Meeting Transcript", "Incident Report", "Email", "Project Doc", "Quick Note"]
@@ -432,7 +611,7 @@ with tab_chat:
 
 with tab_radar:
     st.subheader("Surface Forgotten Knowledge & Conflicts")
-    st.write("Describe what your team is currently working on, debugging, or proposing—Echo will proactively check if the organization already solved it or decided against it.")
+    st.caption("Describe what your team is currently working on, debugging, or proposing—Echo will proactively check if the organization already solved it or decided against it.")
     current_work = st.text_area(
         "Current Team Activity / Issue / Proposal",
         placeholder="e.g., Our new Billing API is throwing 504 timeouts under heavy load, and we are thinking of switching back to session cookies for auth.",
@@ -454,7 +633,7 @@ with tab_radar:
 
 with tab_graph:
     st.subheader("Organizational Knowledge Graph")
-    st.caption("Blue = Documents • Green = People/Systems/Teams • Orange = Topic Tags (drag nodes to explore)")
+    st.caption("Indigo = Documents • Cyan = People/Systems/Teams • Amber = Topic Tags (drag nodes to explore)")
     render_knowledge_graph(st.session_state.memory)
 
 with tab_memory:
@@ -467,6 +646,7 @@ with tab_memory:
             if rec.get("entities"):
                 st.markdown("**Entities:** " + ", ".join(rec["entities"]))
             if rec.get("tags"):
-                st.markdown("**Tags:** " + " ".join(f"`#{t}`" for t in rec["tags"]))
+                pills = "".join(f'<span class="tag-pill">#{t}</span>' for t in rec["tags"])
+                st.markdown(pills, unsafe_allow_html=True)
             st.markdown("---")
             st.write(rec["content"])

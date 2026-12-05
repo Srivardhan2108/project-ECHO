@@ -261,6 +261,278 @@ def render_echo_alerts(alerts):
         """, unsafe_allow_html=True)
 
 
+def render_live_orbit_pipeline(memory_records, active_status="MONITORING MEMORY"):
+    doc_labels = [r["id"] for r in memory_records[-8:]]
+    ent_labels = list({e for r in memory_records for e in r.get("entities", [])})[:8]
+    total_nodes = max(len(doc_labels) + len(ent_labels), 6)
+
+    html = f"""
+    <html>
+      <head>
+        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+        <style>
+          * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+          body {{ background: transparent; font-family: 'Inter', sans-serif; color: #ECFDF5; overflow: hidden; }}
+          .wrap {{
+            display: grid;
+            grid-template-columns: 1.05fr 1.35fr;
+            gap: 16px;
+            background: linear-gradient(135deg, rgba(10, 24, 28, 0.84), rgba(5, 12, 16, 0.92));
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            border-radius: 20px;
+            padding: 16px 20px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255,255,255,0.08);
+          }}
+          .orbit-panel {{
+            position: relative;
+            height: 195px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }}
+          canvas {{ width: 100%; height: 100%; display: block; }}
+          .orbit-caption {{
+            position: absolute;
+            bottom: 4px;
+            left: 6px;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #6EE7B7;
+            opacity: 0.85;
+          }}
+          .pipe-panel {{
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+          }}
+          .pipe-header {{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }}
+          .pipe-title {{
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #34D399;
+          }}
+          .pipe-status {{
+            font-size: 11px;
+            font-weight: 700;
+            color: #FDE68A;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            padding: 3px 10px;
+            border-radius: 999px;
+          }}
+          .stages {{
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+          }}
+          .stage {{
+            background: rgba(4, 10, 13, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 12px;
+            padding: 10px 8px;
+            text-align: center;
+            transition: all 0.4s ease;
+          }}
+          .stage.active {{
+            border-color: #34D399;
+            background: rgba(16, 185, 129, 0.16);
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+            transform: translateY(-2px);
+          }}
+          .stage-step {{
+            font-size: 10px;
+            color: #94A3B8;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+          }}
+          .stage-name {{
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-top: 3px;
+          }}
+          .stage-sub {{
+            font-size: 10px;
+            color: #6EE7B7;
+            margin-top: 2px;
+          }}
+          .wave-box {{
+            height: 44px;
+            background: rgba(4, 10, 13, 0.55);
+            border: 1px solid rgba(52, 211, 153, 0.16);
+            border-radius: 10px;
+            overflow: hidden;
+          }}
+        </style>
+      </head>
+      <body>
+        <div class="wrap">
+          <div class="orbit-panel">
+            <canvas id="orbitCanvas"></canvas>
+            <div class="orbit-caption">✦ Live 3D Semantic Orbit ({total_nodes} Active Nodes)</div>
+          </div>
+          <div class="pipe-panel">
+            <div class="pipe-header">
+              <div class="pipe-title">Live AI Memory Pipeline</div>
+              <div class="pipe-status" id="statusBadge">● {active_status}</div>
+            </div>
+            <div class="stages">
+              <div class="stage active" id="st0">
+                <div class="stage-step">01</div>
+                <div class="stage-name">Ingest</div>
+                <div class="stage-sub">PDF / Text</div>
+              </div>
+              <div class="stage" id="st1">
+                <div class="stage-step">02</div>
+                <div class="stage-name">Extract</div>
+                <div class="stage-sub">Entities & Tags</div>
+              </div>
+              <div class="stage" id="st2">
+                <div class="stage-step">03</div>
+                <div class="stage-name">Embed</div>
+                <div class="stage-sub">768-d Vector</div>
+              </div>
+              <div class="stage" id="st3">
+                <div class="stage-step">04</div>
+                <div class="stage-name">Echo Radar</div>
+                <div class="stage-sub">Alerts & Graph</div>
+              </div>
+            </div>
+            <div class="wave-box"><canvas id="waveCanvas"></canvas></div>
+          </div>
+        </div>
+
+        <script>
+          const docLabels = {json.dumps(doc_labels)};
+          const entLabels = {json.dumps(ent_labels)};
+
+          // --- Rotating 3D-style Orbital Graph ---
+          const oc = document.getElementById('orbitCanvas');
+          const octx = oc.getContext('2d');
+          function resizeOrbit() {{
+            oc.width = oc.clientWidth * window.devicePixelRatio;
+            oc.height = oc.clientHeight * window.devicePixelRatio;
+            octx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+          }}
+          resizeOrbit();
+
+          const orbNodes = [];
+          const colors = ['#10B981', '#F59E0B', '#FB7185', '#34D399'];
+          const allLabels = [...docLabels, ...entLabels];
+          const count = Math.max(allLabels.length, 8);
+          for (let i = 0; i < count; i++) {{
+            orbNodes.push({{
+              angle: (Math.PI * 2 * i) / count,
+              radius: i % 2 === 0 ? 64 : 42,
+              speed: i % 2 === 0 ? 0.008 : -0.012,
+              color: colors[i % colors.length],
+              label: allLabels[i] || ('N' + (i + 1))
+            }});
+          }}
+
+          // --- Live Signal Wave ---
+          const wc = document.getElementById('waveCanvas');
+          const wctx = wc.getContext('2d');
+          function resizeWave() {{
+            wc.width = wc.clientWidth * window.devicePixelRatio;
+            wc.height = wc.clientHeight * window.devicePixelRatio;
+            wctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+          }}
+          resizeWave();
+
+          let t = 0;
+          function animate() {{
+            t += 0.03;
+            const w = oc.clientWidth, h = oc.clientHeight;
+            const cx = w / 2, cy = h / 2 - 4;
+            octx.clearRect(0, 0, w, h);
+
+            // Subtle orbital rings
+            [42, 64].forEach((r, idx) => {{
+              octx.beginPath();
+              octx.ellipse(cx, cy, r * 1.35, r * 0.62, idx === 0 ? 0.25 : -0.2, 0, Math.PI * 2);
+              octx.strokeStyle = idx === 0 ? 'rgba(16, 185, 129, 0.28)' : 'rgba(245, 158, 11, 0.22)';
+              octx.lineWidth = 1.2;
+              octx.stroke();
+            }});
+
+            // Center core glow
+            const coreGrad = octx.createRadialGradient(cx, cy, 2, cx, cy, 24);
+            coreGrad.addColorStop(0, '#6EE7B7');
+            coreGrad.addColorStop(0.5, 'rgba(16, 185, 129, 0.45)');
+            coreGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            octx.fillStyle = coreGrad;
+            octx.beginPath();
+            octx.arc(cx, cy, 24, 0, Math.PI * 2);
+            octx.fill();
+
+            // Orbiting nodes & beams
+            orbNodes.forEach((n, idx) => {{
+              n.angle += n.speed;
+              const x = cx + Math.cos(n.angle) * n.radius * 1.35;
+              const y = cy + Math.sin(n.angle) * n.radius * 0.62;
+              const depth = (Math.sin(n.angle) + 1.4) / 2.4;
+
+              octx.beginPath();
+              octx.moveTo(cx, cy);
+              octx.lineTo(x, y);
+              octx.strokeStyle = 'rgba(52, 211, 153, ' + (0.12 + depth * 0.22) + ')';
+              octx.lineWidth = 1;
+              octx.stroke();
+
+              octx.beginPath();
+              octx.arc(x, y, 3.2 + depth * 2.5, 0, Math.PI * 2);
+              octx.fillStyle = n.color;
+              octx.fill();
+            }});
+
+            // Wave canvas
+            const ww = wc.clientWidth, wh = wc.clientHeight;
+            wctx.clearRect(0, 0, ww, wh);
+            [
+              {{ color: '#10B981', amp: 10, freq: 0.032, phase: t * 1.8 }},
+              {{ color: '#F59E0B', amp: 7, freq: 0.045, phase: -t * 1.4 }},
+              {{ color: '#FB7185', amp: 5, freq: 0.06, phase: t * 2.3 }}
+            ].forEach(line => {{
+              wctx.beginPath();
+              for (let x = 0; x <= ww; x += 3) {{
+                const y = wh / 2 + Math.sin(x * line.freq + line.phase) * line.amp * Math.sin((x / ww) * Math.PI);
+                if (x === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
+              }}
+              wctx.strokeStyle = line.color;
+              wctx.lineWidth = 1.8;
+              wctx.stroke();
+            }});
+
+            requestAnimationFrame(animate);
+          }}
+          animate();
+
+          // Cycle active stage smoothly
+          let activeIdx = 0;
+          setInterval(() => {{
+            for (let i = 0; i < 4; i++) {{
+              document.getElementById('st' + i).classList.toggle('active', i === activeIdx);
+            }}
+            activeIdx = (activeIdx + 1) % 4;
+          }}, 1700);
+        </script>
+      </body>
+    </html>
+    """
+    components.html(html, height=238)
+
+
 def render_analytics_charts(memory_records):
     source_counts = Counter(r.get("source_type", "Other") for r in memory_records)
     entity_counts = Counter(e for r in memory_records for e in r.get("entities", [])).most_common(7)
@@ -517,8 +789,13 @@ def render_knowledge_graph(memory_records):
     components.html(html, height=540)
 
 
-# --- Page Setup & Midnight Emerald-Gold-Coral Theme ---
-st.set_page_config(page_title="Project Echo", page_icon="✦", layout="wide")
+# --- Page Setup: Centered Layout & Elegant Animations ---
+st.set_page_config(
+    page_title="Project Echo",
+    page_icon="✦",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 st.markdown("""
 <style>
@@ -528,11 +805,30 @@ st.markdown("""
     font-family: 'Inter', sans-serif !important;
   }
 
+  @keyframes auroraShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(1.38); }
+  }
+  @keyframes shimmerBorder {
+    0% { border-color: rgba(52, 211, 153, 0.34); }
+    50% { border-color: rgba(251, 191, 36, 0.52); }
+    100% { border-color: rgba(52, 211, 153, 0.34); }
+  }
+
   .stApp {
     background:
-      radial-gradient(circle at 10% 6%, rgba(16, 185, 129, 0.20) 0%, transparent 36%),
-      radial-gradient(circle at 90% 10%, rgba(245, 158, 11, 0.14) 0%, transparent 34%),
-      radial-gradient(circle at 55% 95%, rgba(251, 113, 133, 0.12) 0%, transparent 40%),
+      radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.18) 0%, transparent 38%),
+      radial-gradient(circle at 88% 10%, rgba(245, 158, 11, 0.14) 0%, transparent 36%),
+      radial-gradient(circle at 50% 96%, rgba(251, 113, 133, 0.12) 0%, transparent 42%),
       #040A0D;
     color: #ECFDF5;
   }
@@ -543,27 +839,23 @@ st.markdown("""
   }
 
   .block-container {
-    padding-top: 1.6rem;
+    padding-top: 1.5rem;
     padding-bottom: 3rem;
-    max-width: 1180px;
+    max-width: 1060px;
+    margin: 0 auto;
   }
 
-  /* Animated Hero Banner */
-  @keyframes pulseDot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(1.35); }
-  }
+  /* Centered Hero */
   .echo-hero {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1.5rem;
-    padding: 1.85rem 2.1rem;
-    border-radius: 22px;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(10, 24, 28, 0.85) 55%, rgba(245, 158, 11, 0.14) 100%);
+    text-align: center;
+    padding: 2rem 2.2rem;
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(8, 20, 24, 0.88), rgba(245, 158, 11, 0.14));
+    background-size: 200% 200%;
+    animation: auroraShift 12s ease infinite, shimmerBorder 6s ease-in-out infinite, fadeUp 0.6s ease both;
     border: 1px solid rgba(52, 211, 153, 0.34);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    margin-bottom: 1.35rem;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    margin-bottom: 1.15rem;
   }
   .live-pill {
     display: inline-flex;
@@ -571,136 +863,128 @@ st.markdown("""
     gap: 8px;
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
     color: #6EE7B7;
     background: rgba(16, 185, 129, 0.15);
     border: 1px solid rgba(52, 211, 153, 0.38);
-    padding: 0.3rem 0.8rem;
+    padding: 0.32rem 0.9rem;
     border-radius: 999px;
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.8rem;
   }
   .live-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: #34D399;
-    box-shadow: 0 0 10px #34D399;
+    box-shadow: 0 0 12px #34D399;
     animation: pulseDot 1.8s infinite;
   }
   .echo-title {
     font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 2.65rem;
+    font-size: 2.9rem;
     font-weight: 700;
     letter-spacing: -0.03em;
     margin: 0;
-    background: linear-gradient(90deg, #FFFFFF 0%, #6EE7B7 48%, #FBBF24 100%);
+    background: linear-gradient(90deg, #FFFFFF 0%, #6EE7B7 46%, #FBBF24 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   .echo-subtitle {
     color: #A7F3D0;
-    opacity: 0.82;
-    font-size: 0.98rem;
-    margin: 0.45rem 0 0 0;
-    max-width: 650px;
-  }
-  .hero-orb {
-    min-width: 150px;
-    text-align: center;
-    padding: 0.9rem 1.15rem;
-    border-radius: 16px;
-    background: rgba(4, 10, 13, 0.65);
-    border: 1px solid rgba(251, 191, 36, 0.35);
-  }
-  .hero-orb-num {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: #FBBF24;
-  }
-  .hero-orb-lbl {
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #94A3B8;
+    opacity: 0.84;
+    font-size: 1rem;
+    margin: 0.5rem auto 0 auto;
+    max-width: 640px;
   }
 
   /* 4-Card KPI Strip */
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    gap: 0.95rem;
+    margin: 0.35rem 0 1.25rem 0;
+    animation: fadeUp 0.8s ease both;
   }
   .kpi-card {
-    background: rgba(10, 24, 28, 0.68);
+    background: rgba(10, 24, 28, 0.72);
     backdrop-filter: blur(14px);
     border: 1px solid rgba(148, 163, 184, 0.16);
     border-radius: 16px;
-    padding: 1.05rem 1.25rem;
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    padding: 1rem 1.2rem;
+    text-align: center;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
   }
   .kpi-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(52, 211, 153, 0.45);
-    box-shadow: 0 12px 28px rgba(16, 185, 129, 0.12);
+    transform: translateY(-4px);
+    border-color: rgba(52, 211, 153, 0.5);
+    box-shadow: 0 14px 30px rgba(16, 185, 129, 0.16);
   }
   .kpi-top-e { border-top: 3px solid #10B981; }
   .kpi-top-g { border-top: 3px solid #F59E0B; }
   .kpi-top-r { border-top: 3px solid #FB7185; }
   .kpi-top-t { border-top: 3px solid #14B8A6; }
   .kpi-label {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     color: #94A3B8;
   }
   .kpi-value {
     font-family: 'Space Grotesk', sans-serif;
     font-size: 1.9rem;
     font-weight: 700;
-    margin-top: 0.25rem;
+    margin-top: 0.2rem;
     color: #FFFFFF;
   }
 
-  /* Glass Pill Tabs */
+  /* Centered Glass Pill Tabs */
   .stTabs [data-baseweb="tab-list"] {
+    justify-content: center;
     gap: 0.45rem;
-    background: rgba(10, 24, 28, 0.78);
-    padding: 0.42rem;
-    border-radius: 15px;
-    border: 1px solid rgba(52, 211, 153, 0.22);
-    margin-bottom: 1.1rem;
+    background: rgba(10, 24, 28, 0.82);
+    padding: 0.45rem;
+    border-radius: 16px;
+    border: 1px solid rgba(52, 211, 153, 0.24);
+    margin-bottom: 1.2rem;
   }
   .stTabs [data-baseweb="tab"] {
     border-radius: 11px;
-    padding: 0.52rem 1.1rem;
+    padding: 0.52rem 1rem;
     color: #94A3B8;
     font-weight: 600;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
+    transition: all 0.2s ease;
   }
   .stTabs [aria-selected="true"] {
     background: linear-gradient(90deg, #059669 0%, #10B981 60%, #F59E0B 135%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.36);
   }
   .stTabs [data-baseweb="tab-highlight"] { display: none; }
+
+  /* Centered Glass Form Card */
+  .center-card-note {
+    text-align: center;
+    color: #94A3B8;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
 
   /* Buttons */
   .stButton > button {
     border-radius: 12px;
     font-weight: 600;
-    border: 1px solid rgba(52, 211, 153, 0.4);
+    border: 1px solid rgba(52, 211, 153, 0.42);
     background: linear-gradient(90deg, #059669 0%, #0D9488 100%);
     color: #FFFFFF;
-    transition: all 0.2s ease;
+    transition: all 0.22s ease;
   }
   .stButton > button:hover {
     border-color: #FBBF24;
-    box-shadow: 0 0 22px rgba(16, 185, 129, 0.42);
-    transform: translateY(-1px);
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.44);
+    transform: translateY(-2px);
   }
 
   /* Echo Alert Cards */
@@ -709,6 +993,7 @@ st.markdown("""
     padding: 1.05rem 1.3rem;
     margin-bottom: 0.9rem;
     backdrop-filter: blur(12px);
+    animation: fadeUp 0.45s ease both;
   }
   .alert-conflict {
     background: rgba(251, 113, 133, 0.13);
@@ -741,30 +1026,23 @@ st.markdown("""
     padding: 0.22rem 0.65rem;
     border-radius: 999px;
   }
-  .echo-alert-src {
-    font-weight: 700;
-    color: #FFFFFF;
-    font-size: 0.94rem;
-  }
-  .echo-alert-body {
-    color: #E2E8F0;
-    font-size: 0.93rem;
-    line-height: 1.55;
-  }
+  .echo-alert-src { font-weight: 700; color: #FFFFFF; font-size: 0.94rem; }
+  .echo-alert-body { color: #E2E8F0; font-size: 0.93rem; line-height: 1.55; }
 
   /* Expanders, Chat & Pills */
   [data-testid="stExpander"] {
-    background: rgba(10, 24, 28, 0.6);
-    border: 1px solid rgba(52, 211, 153, 0.2);
+    background: rgba(10, 24, 28, 0.62);
+    border: 1px solid rgba(52, 211, 153, 0.22);
     border-radius: 14px;
     margin-bottom: 0.65rem;
   }
   [data-testid="stChatMessage"] {
-    background: rgba(10, 24, 28, 0.58);
+    background: rgba(10, 24, 28, 0.6);
     border: 1px solid rgba(52, 211, 153, 0.18);
     border-radius: 14px;
     padding: 0.85rem 1.1rem;
     margin-bottom: 0.65rem;
+    animation: fadeUp 0.35s ease both;
   }
   .tag-pill {
     display: inline-block;
@@ -804,26 +1082,40 @@ if "pending_question" not in st.session_state:
 if "radar_text" not in st.session_state:
     st.session_state.radar_text = ""
 
-# --- Hero Banner + 4 KPI Cards ---
+# --- Optional Collapsed Sidebar (API Key Override Only) ---
+with st.sidebar:
+    st.markdown("### ⚙️ API Settings")
+    default_key = os.getenv("GEMINI_API_KEY", "")
+    if not default_key:
+        try:
+            default_key = st.secrets.get("GEMINI_API_KEY", "")
+        except Exception:
+            default_key = ""
+    api_key = st.text_input(
+        "Gemini API Key",
+        type="password",
+        value=default_key,
+        help="Automatically loaded from Streamlit Secrets. Override here only if needed.",
+    )
+
+# --- Centered Hero Banner ---
 total_docs = len(st.session_state.memory)
 total_decisions = sum(len(r.get("decisions", [])) for r in st.session_state.memory)
 unique_entities = len({e for r in st.session_state.memory for e in r.get("entities", [])})
 unique_tags = len({t for r in st.session_state.memory for t in r.get("tags", [])})
 
-st.markdown(f"""
+st.markdown("""
 <div class="echo-hero">
-  <div>
-    <div class="live-pill"><span class="live-dot"></span> Live Semantic Memory Engine</div>
-    <h1 class="echo-title">Project Echo</h1>
-    <p class="echo-subtitle">Capture scattered decisions, uncover forgotten solutions, detect conflicts, and map your team's collective intelligence.</p>
-  </div>
-  <div class="hero-orb">
-    <div class="hero-orb-num">{total_docs + total_decisions}</div>
-    <div class="hero-orb-lbl">Indexed Signals</div>
-  </div>
+  <div class="live-pill"><span class="live-dot"></span> Live Semantic Memory Engine</div>
+  <h1 class="echo-title">Project Echo</h1>
+  <p class="echo-subtitle">Capture scattered decisions, uncover forgotten solutions, detect conflicts, and visualize collective intelligence in real time.</p>
 </div>
 """, unsafe_allow_html=True)
 
+# --- Live Rotating Orbital Graph + Animated Process Pipeline ---
+render_live_orbit_pipeline(st.session_state.memory)
+
+# --- 4 KPI Cards ---
 st.markdown(f"""
 <div class="kpi-grid">
   <div class="kpi-card kpi-top-e">
@@ -845,77 +1137,16 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# --- Sidebar: Setup + Ingestion ---
-with st.sidebar:
-    st.markdown("### ⚙️ Configuration")
-    default_key = os.getenv("GEMINI_API_KEY", "")
-    if not default_key:
-        try:
-            default_key = st.secrets.get("GEMINI_API_KEY", "")
-        except Exception:
-            default_key = ""
-    api_key = st.text_input(
-        "Gemini API Key",
-        type="password",
-        value=default_key,
-        help="Pre-loaded via Secrets on Cloud, or paste your own key from aistudio.google.com",
-    )
-
-    st.markdown("### 📥 Ingest Knowledge")
-    doc_title = st.text_input("Title", placeholder="e.g., Billing Service Timeout Note")
-    source_type = st.selectbox(
-        "Source Type", ["Meeting Transcript", "Incident Report", "Email", "Project Doc", "Quick Note"]
-    )
-    uploaded = st.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])
-    pasted_text = st.text_area("Or paste text directly", height=120)
-
-    if st.button("✦ Save & Analyze Memory", use_container_width=True):
-        content = extract_text_from_upload(uploaded) if uploaded else pasted_text.strip()
-        if not doc_title.strip() or not content:
-            st.warning("Please enter a title and upload a file or paste text.")
-        else:
-            new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
-            extracted = {"summary": content[:150], "decisions": [], "entities": [], "tags": []}
-            alerts = []
-            vec = None
-
-            if api_key:
-                with st.spinner("Extracting knowledge, indexing vector, & checking Echo Alerts..."):
-                    client = genai.Client(api_key=api_key)
-                    extracted = extract_knowledge_units(client, doc_title.strip(), content)
-                    vec = get_embedding(client, f"{doc_title.strip()}\n{content}")
-                    alerts = discover_forgotten_knowledge(
-                        client, f"Title: {doc_title.strip()}\n{content}", st.session_state.memory
-                    )
-
-            st.session_state.memory.append(
-                {
-                    "id": new_id,
-                    "title": doc_title.strip(),
-                    "source_type": source_type,
-                    "date": datetime.now().strftime("%Y-%m-%d"),
-                    "content": content,
-                    "summary": extracted.get("summary", ""),
-                    "decisions": extracted.get("decisions", []),
-                    "entities": extracted.get("entities", []),
-                    "tags": extracted.get("tags", []),
-                    "embedding": vec,
-                }
-            )
-            save_memory(st.session_state.memory)
-            st.session_state.latest_alerts = alerts
-            st.success(f"Saved as {new_id}!")
-            st.rerun()
-
 if st.session_state.latest_alerts:
     st.markdown("### 🔔 Proactive Echo Alerts (from your latest upload)")
     render_echo_alerts(st.session_state.latest_alerts)
 
-# --- Main Area Tabs ---
-tab_chat, tab_radar, tab_analytics, tab_graph, tab_memory = st.tabs([
+# --- Centered Main Navigation Tabs ---
+tab_chat, tab_ingest, tab_radar, tab_analytics, tab_graph, tab_memory = st.tabs([
     "💬 Ask Echo",
-    "⚡ Forgotten Knowledge Radar",
-    "📊 Analytics & Insights",
+    "📥 Add Memory",
+    "⚡ Forgotten Radar",
+    "📊 Analytics",
     "🕸️ Knowledge Graph",
     f"📚 Memory Bank ({total_docs})",
 ])
@@ -942,7 +1173,7 @@ with tab_chat:
 
     if question:
         if not api_key:
-            st.error("Add your Gemini API key in the sidebar first.")
+            st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
         else:
             st.session_state.messages.append({"role": "user", "content": question})
             with st.chat_message("user"):
@@ -958,6 +1189,58 @@ with tab_chat:
                             score_txt = f"{score:.2f}" if score is not None else "fallback"
                             st.write(f"- **[{rec['id']}] {rec['title']}** (similarity: `{score_txt}`)")
             st.session_state.messages.append({"role": "assistant", "content": answer})
+
+with tab_ingest:
+    _, mid, _ = st.columns([1, 2.4, 1])
+    with mid:
+        st.markdown("<h3 style='text-align:center;'>📥 Ingest New Organizational Memory</h3>", unsafe_allow_html=True)
+        st.markdown("<p class='center-card-note'>Upload a document or paste notes—Echo automatically extracts decisions, builds 768-d embeddings, and checks for forgotten solutions or conflicts.</p>", unsafe_allow_html=True)
+
+        col_a, col_b = st.columns([1.6, 1])
+        doc_title = col_a.text_input("Document / Note Title", placeholder="e.g., Billing Service Incident - Dec 2026")
+        source_type = col_b.selectbox(
+            "Source Type", ["Meeting Transcript", "Incident Report", "Email", "Project Doc", "Quick Note"]
+        )
+        uploaded = st.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])
+        pasted_text = st.text_area("Or paste text directly", height=140, placeholder="Paste meeting notes, post-mortems, emails, or project updates...")
+
+        if st.button("✦ Save, Index & Scan for Echo Alerts", use_container_width=True):
+            content = extract_text_from_upload(uploaded) if uploaded else pasted_text.strip()
+            if not doc_title.strip() or not content:
+                st.warning("Please enter a title and upload a file or paste text.")
+            else:
+                new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
+                extracted = {"summary": content[:150], "decisions": [], "entities": [], "tags": []}
+                alerts = []
+                vec = None
+
+                if api_key:
+                    with st.spinner("Extracting knowledge, indexing 768-d vector, & scanning for Echo Alerts..."):
+                        client = genai.Client(api_key=api_key)
+                        extracted = extract_knowledge_units(client, doc_title.strip(), content)
+                        vec = get_embedding(client, f"{doc_title.strip()}\n{content}")
+                        alerts = discover_forgotten_knowledge(
+                            client, f"Title: {doc_title.strip()}\n{content}", st.session_state.memory
+                        )
+
+                st.session_state.memory.append(
+                    {
+                        "id": new_id,
+                        "title": doc_title.strip(),
+                        "source_type": source_type,
+                        "date": datetime.now().strftime("%Y-%m-%d"),
+                        "content": content,
+                        "summary": extracted.get("summary", ""),
+                        "decisions": extracted.get("decisions", []),
+                        "entities": extracted.get("entities", []),
+                        "tags": extracted.get("tags", []),
+                        "embedding": vec,
+                    }
+                )
+                save_memory(st.session_state.memory)
+                st.session_state.latest_alerts = alerts
+                st.success(f"Saved & indexed as {new_id}!")
+                st.rerun()
 
 with tab_radar:
     st.markdown("### ⚡ Proactive Forgotten Knowledge & Conflict Radar")
@@ -980,12 +1263,12 @@ with tab_radar:
         "Current Team Activity / Issue / Proposal",
         value=st.session_state.radar_text,
         placeholder="Describe an ongoing problem, proposal, or architecture discussion...",
-        height=110,
+        height=115,
     )
     if st.button("🔎 Scan Organizational Memory", type="primary"):
         st.session_state.radar_text = current_work
         if not api_key:
-            st.error("Add your Gemini API key in the sidebar first.")
+            st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
         elif not current_work.strip():
             st.warning("Describe a current issue or proposal first.")
         else:

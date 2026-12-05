@@ -9,6 +9,7 @@ from google.genai import types
 from pypdf import PdfReader
 
 MEMORY_FILE = "memory_store.json"
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 SAMPLE_DATA = [
     {
@@ -155,7 +156,7 @@ Content: {content}
 """
     try:
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=MODEL_NAME,
             contents=prompt,
             config={"response_mime_type": "application/json"},
         )
@@ -194,7 +195,7 @@ If nothing is relevant, return [].
 """
     try:
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=MODEL_NAME,
             contents=prompt,
             config={"response_mime_type": "application/json"},
         )
@@ -229,7 +230,7 @@ Rules:
 {question}
 """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model=MODEL_NAME,
         contents=prompt,
     )
     return response.text, ranked

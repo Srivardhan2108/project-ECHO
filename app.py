@@ -268,11 +268,10 @@ def render_analytics_charts(memory_records):
     sorted_months = sorted(date_counts.keys())
     month_docs = [date_counts[m] for m in sorted_months]
 
-    month_decisions = []
-    for m in sorted_months:
-        month_decisions.append(
-            sum(len(r.get("decisions", [])) for r in memory_records if r.get("date", "")[:7] == m)
-        )
+    month_decisions = [
+        sum(len(r.get("decisions", [])) for r in memory_records if r.get("date", "")[:7] == m)
+        for m in sorted_months
+    ]
 
     src_labels = list(source_counts.keys())
     src_vals = list(source_counts.values())
@@ -283,10 +282,10 @@ def render_analytics_charts(memory_records):
     <html>
       <head>
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
         <style>
-          * {{ box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }}
-          body {{ margin: 0; background: transparent; color: #E2E8F0; }}
+          * {{ box-sizing: border-box; font-family: 'Inter', sans-serif; }}
+          body {{ margin: 0; background: transparent; color: #ECFDF5; }}
           .grid-2 {{
             display: grid;
             grid-template-columns: 1fr 1.35fr;
@@ -294,37 +293,38 @@ def render_analytics_charts(memory_records):
             margin-bottom: 16px;
           }}
           .card {{
-            background: linear-gradient(145deg, rgba(17, 24, 39, 0.85), rgba(10, 14, 26, 0.92));
-            border: 1px solid rgba(139, 92, 246, 0.24);
-            border-radius: 16px;
-            padding: 18px 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            background: linear-gradient(145deg, rgba(10, 24, 28, 0.88), rgba(5, 12, 16, 0.94));
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            border-radius: 18px;
+            padding: 18px 22px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
           }}
           .card-title {{
+            font-family: 'Space Grotesk', sans-serif;
             font-size: 13px;
             font-weight: 700;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #A5B4FC;
+            color: #34D399;
             margin: 0 0 12px 0;
           }}
           .chart-box {{ position: relative; height: 240px; }}
-          .chart-box-wide {{ position: relative; height: 220px; }}
+          .chart-box-wide {{ position: relative; height: 225px; }}
         </style>
       </head>
       <body>
         <div class="grid-2">
           <div class="card">
-            <div class="card-title">Knowledge Sources Breakdown</div>
+            <div class="card-title">✦ Knowledge Sources Mix</div>
             <div class="chart-box"><canvas id="sourceChart"></canvas></div>
           </div>
           <div class="card">
-            <div class="card-title">Top Connected Entities & Systems</div>
+            <div class="card-title">✦ Top Entities & Systems</div>
             <div class="chart-box"><canvas id="entityChart"></canvas></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-title">Organizational Memory & Decision Timeline</div>
+          <div class="card-title">✦ Memory Growth & Decision Velocity</div>
           <div class="chart-box-wide"><canvas id="timelineChart"></canvas></div>
         </div>
 
@@ -338,16 +338,16 @@ def render_analytics_charts(memory_records):
               labels: {json.dumps(src_labels)},
               datasets: [{{
                 data: {json.dumps(src_vals)},
-                backgroundColor: ['#8B5CF6', '#06B6D4', '#10B981', '#F59E0B', '#EC4899'],
-                borderColor: '#0A0E1A',
+                backgroundColor: ['#10B981', '#F59E0B', '#FB7185', '#14B8A6', '#FBBF24'],
+                borderColor: '#060E12',
                 borderWidth: 3,
-                hoverOffset: 8
+                hoverOffset: 9
               }}]
             }},
             options: {{
               responsive: true,
               maintainAspectRatio: false,
-              cutout: '64%',
+              cutout: '66%',
               plugins: {{
                 legend: {{ position: 'bottom', labels: {{ padding: 14, usePointStyle: true }} }}
               }}
@@ -361,10 +361,10 @@ def render_analytics_charts(memory_records):
               datasets: [{{
                 label: 'Mentions',
                 data: {json.dumps(ent_vals)},
-                backgroundColor: 'rgba(6, 182, 212, 0.78)',
-                borderColor: '#22D3EE',
+                backgroundColor: 'rgba(245, 158, 11, 0.80)',
+                borderColor: '#FBBF24',
                 borderWidth: 1,
-                borderRadius: 8
+                borderRadius: 9
               }}]
             }},
             options: {{
@@ -381,12 +381,12 @@ def render_analytics_charts(memory_records):
 
           const ctx = document.getElementById('timelineChart').getContext('2d');
           const grad1 = ctx.createLinearGradient(0, 0, 0, 220);
-          grad1.addColorStop(0, 'rgba(139, 92, 246, 0.45)');
-          grad1.addColorStop(1, 'rgba(139, 92, 246, 0.02)');
+          grad1.addColorStop(0, 'rgba(16, 185, 129, 0.48)');
+          grad1.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
 
           const grad2 = ctx.createLinearGradient(0, 0, 0, 220);
-          grad2.addColorStop(0, 'rgba(16, 185, 129, 0.40)');
-          grad2.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+          grad2.addColorStop(0, 'rgba(251, 113, 133, 0.42)');
+          grad2.addColorStop(1, 'rgba(251, 113, 133, 0.02)');
 
           new Chart(ctx, {{
             type: 'line',
@@ -394,24 +394,24 @@ def render_analytics_charts(memory_records):
               labels: {json.dumps(sorted_months)},
               datasets: [
                 {{
-                  label: 'Records Added',
+                  label: 'Records Captured',
                   data: {json.dumps(month_docs)},
-                  borderColor: '#8B5CF6',
+                  borderColor: '#10B981',
                   backgroundColor: grad1,
                   fill: true,
                   tension: 0.4,
                   pointRadius: 5,
-                  pointBackgroundColor: '#C4B5FD'
+                  pointBackgroundColor: '#6EE7B7'
                 }},
                 {{
                   label: 'Decisions Extracted',
                   data: {json.dumps(month_decisions)},
-                  borderColor: '#10B981',
+                  borderColor: '#FB7185',
                   backgroundColor: grad2,
                   fill: true,
                   tension: 0.4,
                   pointRadius: 5,
-                  pointBackgroundColor: '#6EE7B7'
+                  pointBackgroundColor: '#FDA4AF'
                 }}
               ]
             }},
@@ -429,7 +429,7 @@ def render_analytics_charts(memory_records):
       </body>
     </html>
     """
-    components.html(html, height=585)
+    components.html(html, height=595)
 
 
 def render_knowledge_graph(memory_records):
@@ -444,9 +444,9 @@ def render_knowledge_graph(memory_records):
                 "id": doc_id,
                 "label": f"{doc_id}\n{rec['title'][:22]}",
                 "title": f"{rec['title']} ({rec['source_type']})",
-                "color": {"background": "#7C3AED", "border": "#C4B5FD"},
+                "color": {"background": "#059669", "border": "#34D399"},
                 "shape": "box",
-                "font": {"color": "#ffffff", "face": "Plus Jakarta Sans, sans-serif"},
+                "font": {"color": "#ffffff", "face": "Space Grotesk, sans-serif"},
             })
             seen_nodes.add(doc_id)
 
@@ -456,9 +456,9 @@ def render_knowledge_graph(memory_records):
                 nodes.append({
                     "id": ent_id,
                     "label": ent,
-                    "color": {"background": "#06B6D4", "border": "#67E8F9"},
+                    "color": {"background": "#F59E0B", "border": "#FDE68A"},
                     "shape": "ellipse",
-                    "font": {"color": "#060913", "face": "Plus Jakarta Sans, sans-serif", "bold": True},
+                    "font": {"color": "#040A0D", "face": "Inter, sans-serif", "bold": True},
                 })
                 seen_nodes.add(ent_id)
             edges.append({"from": doc_id, "to": ent_id, "label": "mentions"})
@@ -469,10 +469,10 @@ def render_knowledge_graph(memory_records):
                 nodes.append({
                     "id": tag_id,
                     "label": f"#{tag}",
-                    "color": {"background": "#F59E0B", "border": "#FDE68A"},
+                    "color": {"background": "#FB7185", "border": "#FECDD3"},
                     "shape": "dot",
                     "size": 12,
-                    "font": {"color": "#F8FAFC", "face": "Plus Jakarta Sans, sans-serif"},
+                    "font": {"color": "#F8FAFC", "face": "Inter, sans-serif"},
                 })
                 seen_nodes.add(tag_id)
             edges.append({"from": doc_id, "to": tag_id, "dashes": True})
@@ -486,10 +486,10 @@ def render_knowledge_graph(memory_records):
           #graph {{
             width: 100%;
             height: 520px;
-            background: radial-gradient(circle at 50% 20%, #151B33 0%, #070A14 100%);
-            border: 1px solid rgba(139, 92, 246, 0.3);
-            border-radius: 16px;
-            box-shadow: inset 0 0 40px rgba(6, 182, 212, 0.08);
+            background: radial-gradient(circle at 50% 25%, #0A2024 0%, #040A0D 100%);
+            border: 1px solid rgba(16, 185, 129, 0.34);
+            border-radius: 18px;
+            box-shadow: inset 0 0 45px rgba(16, 185, 129, 0.08);
           }}
         </style>
       </head>
@@ -504,7 +504,7 @@ def render_knowledge_graph(memory_records):
             physics: {{ stabilization: true }},
             interaction: {{ hover: true }},
             edges: {{
-              color: {{ color: "rgba(148, 163, 184, 0.42)", highlight: "#22D3EE" }},
+              color: {{ color: "rgba(148, 163, 184, 0.42)", highlight: "#34D399" }},
               font: {{ size: 10, color: "#94A3B8" }},
               smooth: true
             }}
@@ -517,100 +517,139 @@ def render_knowledge_graph(memory_records):
     components.html(html, height=540)
 
 
-# --- Page Setup & Obsidian Aurora Glass Theme ---
-st.set_page_config(page_title="Project Echo", page_icon="🧠", layout="wide")
+# --- Page Setup & Midnight Emerald-Gold-Coral Theme ---
+st.set_page_config(page_title="Project Echo", page_icon="✦", layout="wide")
 
 st.markdown("""
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
 
   html, body, [class*="css"] {
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-family: 'Inter', sans-serif !important;
   }
 
   .stApp {
     background:
-      radial-gradient(circle at 12% 8%, rgba(139, 92, 246, 0.18) 0%, transparent 36%),
-      radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.16) 0%, transparent 34%),
-      radial-gradient(circle at 50% 95%, rgba(236, 72, 153, 0.10) 0%, transparent 40%),
-      #060913;
-    color: #E2E8F0;
+      radial-gradient(circle at 10% 6%, rgba(16, 185, 129, 0.20) 0%, transparent 36%),
+      radial-gradient(circle at 90% 10%, rgba(245, 158, 11, 0.14) 0%, transparent 34%),
+      radial-gradient(circle at 55% 95%, rgba(251, 113, 133, 0.12) 0%, transparent 40%),
+      #040A0D;
+    color: #ECFDF5;
   }
 
   [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, rgba(13, 18, 34, 0.96) 0%, rgba(7, 10, 20, 0.98) 100%);
-    border-right: 1px solid rgba(139, 92, 246, 0.22);
+    background: linear-gradient(180deg, rgba(8, 20, 24, 0.97) 0%, rgba(4, 10, 13, 0.99) 100%);
+    border-right: 1px solid rgba(16, 185, 129, 0.24);
   }
 
   .block-container {
-    padding-top: 1.8rem;
+    padding-top: 1.6rem;
     padding-bottom: 3rem;
     max-width: 1180px;
   }
 
-  /* Hero Banner */
-  .echo-hero {
-    position: relative;
-    padding: 1.7rem 2rem;
-    border-radius: 20px;
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.18) 0%, rgba(6, 182, 212, 0.12) 55%, rgba(236, 72, 153, 0.10) 100%);
-    border: 1px solid rgba(167, 139, 250, 0.32);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    margin-bottom: 1.3rem;
+  /* Animated Hero Banner */
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.35); }
   }
-  .echo-badge {
+  .echo-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.85rem 2.1rem;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(10, 24, 28, 0.85) 55%, rgba(245, 158, 11, 0.14) 100%);
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    margin-bottom: 1.35rem;
+  }
+  .live-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #67E8F9;
-    background: rgba(6, 182, 212, 0.14);
-    border: 1px solid rgba(34, 211, 238, 0.35);
-    padding: 0.28rem 0.78rem;
+    color: #6EE7B7;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    padding: 0.3rem 0.8rem;
     border-radius: 999px;
     margin-bottom: 0.7rem;
   }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34D399;
+    box-shadow: 0 0 10px #34D399;
+    animation: pulseDot 1.8s infinite;
+  }
   .echo-title {
-    font-size: 2.45rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-size: 2.65rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
     margin: 0;
-    background: linear-gradient(90deg, #FFFFFF 0%, #C4B5FD 45%, #22D3EE 100%);
+    background: linear-gradient(90deg, #FFFFFF 0%, #6EE7B7 48%, #FBBF24 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   .echo-subtitle {
-    color: #CBD5E1;
+    color: #A7F3D0;
+    opacity: 0.82;
     font-size: 0.98rem;
-    margin: 0.4rem 0 0 0;
+    margin: 0.45rem 0 0 0;
+    max-width: 650px;
+  }
+  .hero-orb {
+    min-width: 150px;
+    text-align: center;
+    padding: 0.9rem 1.15rem;
+    border-radius: 16px;
+    background: rgba(4, 10, 13, 0.65);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .hero-orb-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #FBBF24;
+  }
+  .hero-orb-lbl {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #94A3B8;
   }
 
   /* 4-Card KPI Strip */
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 0.95rem;
+    gap: 1rem;
     margin-bottom: 1.5rem;
   }
   .kpi-card {
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(12px);
+    background: rgba(10, 24, 28, 0.68);
+    backdrop-filter: blur(14px);
     border: 1px solid rgba(148, 163, 184, 0.16);
     border-radius: 16px;
     padding: 1.05rem 1.25rem;
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
   .kpi-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(167, 139, 250, 0.45);
+    transform: translateY(-3px);
+    border-color: rgba(52, 211, 153, 0.45);
+    box-shadow: 0 12px 28px rgba(16, 185, 129, 0.12);
   }
-  .kpi-top-v { border-top: 3px solid #8B5CF6; }
-  .kpi-top-c { border-top: 3px solid #06B6D4; }
   .kpi-top-e { border-top: 3px solid #10B981; }
-  .kpi-top-a { border-top: 3px solid #F59E0B; }
+  .kpi-top-g { border-top: 3px solid #F59E0B; }
+  .kpi-top-r { border-top: 3px solid #FB7185; }
+  .kpi-top-t { border-top: 3px solid #14B8A6; }
   .kpi-label {
     font-size: 0.72rem;
     font-weight: 600;
@@ -619,77 +658,78 @@ st.markdown("""
     color: #94A3B8;
   }
   .kpi-value {
-    font-size: 1.85rem;
-    font-weight: 800;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.9rem;
+    font-weight: 700;
     margin-top: 0.25rem;
-    color: #F8FAFC;
+    color: #FFFFFF;
   }
 
   /* Glass Pill Tabs */
   .stTabs [data-baseweb="tab-list"] {
     gap: 0.45rem;
-    background: rgba(15, 23, 42, 0.72);
-    padding: 0.4rem;
-    border-radius: 14px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    margin-bottom: 1rem;
+    background: rgba(10, 24, 28, 0.78);
+    padding: 0.42rem;
+    border-radius: 15px;
+    border: 1px solid rgba(52, 211, 153, 0.22);
+    margin-bottom: 1.1rem;
   }
   .stTabs [data-baseweb="tab"] {
-    border-radius: 10px;
-    padding: 0.5rem 1.05rem;
+    border-radius: 11px;
+    padding: 0.52rem 1.1rem;
     color: #94A3B8;
     font-weight: 600;
     font-size: 0.88rem;
   }
   .stTabs [aria-selected="true"] {
-    background: linear-gradient(90deg, #8B5CF6 0%, #06B6D4 100%) !important;
+    background: linear-gradient(90deg, #059669 0%, #10B981 60%, #F59E0B 135%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.38);
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
   }
   .stTabs [data-baseweb="tab-highlight"] { display: none; }
 
   /* Buttons */
   .stButton > button {
-    border-radius: 11px;
+    border-radius: 12px;
     font-weight: 600;
-    border: 1px solid rgba(167, 139, 250, 0.38);
-    background: linear-gradient(90deg, #7C3AED 0%, #2563EB 100%);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    background: linear-gradient(90deg, #059669 0%, #0D9488 100%);
     color: #FFFFFF;
     transition: all 0.2s ease;
   }
   .stButton > button:hover {
-    border-color: #22D3EE;
-    box-shadow: 0 0 22px rgba(6, 182, 212, 0.38);
+    border-color: #FBBF24;
+    box-shadow: 0 0 22px rgba(16, 185, 129, 0.42);
     transform: translateY(-1px);
   }
 
-  /* Fancy Echo Alert Cards */
+  /* Echo Alert Cards */
   .echo-alert {
-    border-radius: 14px;
-    padding: 1rem 1.25rem;
-    margin-bottom: 0.85rem;
-    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    padding: 1.05rem 1.3rem;
+    margin-bottom: 0.9rem;
+    backdrop-filter: blur(12px);
   }
   .alert-conflict {
-    background: rgba(239, 68, 68, 0.12);
-    border: 1px solid rgba(248, 113, 113, 0.45);
-    border-left: 4px solid #EF4444;
+    background: rgba(251, 113, 133, 0.13);
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    border-left: 4px solid #FB7185;
   }
   .alert-solution {
-    background: rgba(245, 158, 11, 0.12);
+    background: rgba(245, 158, 11, 0.13);
     border: 1px solid rgba(251, 191, 36, 0.45);
     border-left: 4px solid #F59E0B;
   }
   .alert-context {
-    background: rgba(6, 182, 212, 0.12);
-    border: 1px solid rgba(34, 211, 238, 0.45);
-    border-left: 4px solid #06B6D4;
+    background: rgba(16, 185, 129, 0.13);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    border-left: 4px solid #10B981;
   }
   .echo-alert-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.65rem;
     margin-bottom: 0.45rem;
   }
   .echo-alert-pill {
@@ -697,31 +737,31 @@ st.markdown("""
     font-weight: 800;
     letter-spacing: 0.06em;
     color: #FFFFFF;
-    background: rgba(255, 255, 255, 0.12);
-    padding: 0.2rem 0.6rem;
+    background: rgba(255, 255, 255, 0.13);
+    padding: 0.22rem 0.65rem;
     border-radius: 999px;
   }
   .echo-alert-src {
     font-weight: 700;
-    color: #F8FAFC;
-    font-size: 0.92rem;
+    color: #FFFFFF;
+    font-size: 0.94rem;
   }
   .echo-alert-body {
     color: #E2E8F0;
     font-size: 0.93rem;
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
   /* Expanders, Chat & Pills */
   [data-testid="stExpander"] {
-    background: rgba(15, 23, 42, 0.58);
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(10, 24, 28, 0.6);
+    border: 1px solid rgba(52, 211, 153, 0.2);
     border-radius: 14px;
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
   }
   [data-testid="stChatMessage"] {
-    background: rgba(15, 23, 42, 0.55);
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(10, 24, 28, 0.58);
+    border: 1px solid rgba(52, 211, 153, 0.18);
     border-radius: 14px;
     padding: 0.85rem 1.1rem;
     margin-bottom: 0.65rem;
@@ -730,10 +770,10 @@ st.markdown("""
     display: inline-block;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #FDE68A;
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(251, 191, 36, 0.35);
-    padding: 0.16rem 0.6rem;
+    color: #FECDD3;
+    background: rgba(251, 113, 133, 0.15);
+    border: 1px solid rgba(251, 113, 133, 0.38);
+    padding: 0.16rem 0.62rem;
     border-radius: 999px;
     margin-right: 0.35rem;
     margin-top: 0.25rem;
@@ -742,10 +782,10 @@ st.markdown("""
     display: inline-block;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #67E8F9;
-    background: rgba(6, 182, 212, 0.14);
-    border: 1px solid rgba(34, 211, 238, 0.35);
-    padding: 0.16rem 0.6rem;
+    color: #FDE68A;
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    padding: 0.16rem 0.62rem;
     border-radius: 999px;
     margin-right: 0.35rem;
     margin-top: 0.25rem;
@@ -770,29 +810,35 @@ total_decisions = sum(len(r.get("decisions", [])) for r in st.session_state.memo
 unique_entities = len({e for r in st.session_state.memory for e in r.get("entities", [])})
 unique_tags = len({t for r in st.session_state.memory for t in r.get("tags", [])})
 
-st.markdown("""
+st.markdown(f"""
 <div class="echo-hero">
-  <div class="echo-badge">✦ TRIVORA 2026 • AI Organizational Memory</div>
-  <h1 class="echo-title">Project Echo</h1>
-  <p class="echo-subtitle">Transform scattered meetings, incidents, and docs into a living semantic memory with proactive forgotten-knowledge alerts.</p>
+  <div>
+    <div class="live-pill"><span class="live-dot"></span> Live Semantic Memory Engine</div>
+    <h1 class="echo-title">Project Echo</h1>
+    <p class="echo-subtitle">Capture scattered decisions, uncover forgotten solutions, detect conflicts, and map your team's collective intelligence.</p>
+  </div>
+  <div class="hero-orb">
+    <div class="hero-orb-num">{total_docs + total_decisions}</div>
+    <div class="hero-orb-lbl">Indexed Signals</div>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 
 st.markdown(f"""
 <div class="kpi-grid">
-  <div class="kpi-card kpi-top-v">
+  <div class="kpi-card kpi-top-e">
     <div class="kpi-label">Memory Records</div>
     <div class="kpi-value">{total_docs}</div>
   </div>
-  <div class="kpi-card kpi-top-c">
+  <div class="kpi-card kpi-top-g">
     <div class="kpi-label">Decisions Tracked</div>
     <div class="kpi-value">{total_decisions}</div>
   </div>
-  <div class="kpi-card kpi-top-e">
+  <div class="kpi-card kpi-top-r">
     <div class="kpi-label">Connected Entities</div>
     <div class="kpi-value">{unique_entities}</div>
   </div>
-  <div class="kpi-card kpi-top-a">
+  <div class="kpi-card kpi-top-t">
     <div class="kpi-label">Topic Clusters</div>
     <div class="kpi-value">{unique_tags}</div>
   </div>
@@ -823,7 +869,7 @@ with st.sidebar:
     uploaded = st.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])
     pasted_text = st.text_area("Or paste text directly", height=120)
 
-    if st.button("✨ Save & Analyze Memory", use_container_width=True):
+    if st.button("✦ Save & Analyze Memory", use_container_width=True):
         content = extract_text_from_upload(uploaded) if uploaded else pasted_text.strip()
         if not doc_title.strip() or not content:
             st.warning("Please enter a title and upload a file or paste text.")
@@ -875,7 +921,6 @@ tab_chat, tab_radar, tab_analytics, tab_graph, tab_memory = st.tabs([
 ])
 
 with tab_chat:
-    # One-click starter questions for smooth demos
     c1, c2, c3 = st.columns(3)
     if c1.button("🔐 Why did we switch to JWTs?", use_container_width=True):
         st.session_state.pending_question = "Why did we switch to JWTs?"
@@ -959,7 +1004,7 @@ with tab_analytics:
 
 with tab_graph:
     st.markdown("### 🕸️ Organizational Knowledge Graph")
-    st.caption("🟣 Violet = Documents  •  🔵 Cyan = People / Systems / Teams  •  🟡 Amber = Topic Tags (drag & zoom to explore)")
+    st.caption("🟢 Emerald = Documents  •  🟡 Gold = People / Systems / Teams  •  🔴 Coral = Topic Tags (drag & zoom to explore)")
     render_knowledge_graph(st.session_state.memory)
 
 with tab_memory:

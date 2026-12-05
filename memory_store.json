@@ -1,0 +1,23 @@
+[
+  {
+    "id": "DOC-001",
+    "title": "Payments Service Post-Mortem (6 Months Ago)",
+    "source_type": "Incident Report",
+    "date": "2026-06-12",
+    "content": "The checkout API suffered 504 timeouts during flash sales. Root cause: PostgreSQL connection pool was capped at 20 connections. Resolution: Team Alpha enabled PgBouncer in transaction pooling mode and increased pool size to 100. Latency dropped by 78%."
+  },
+  {
+    "id": "DOC-002",
+    "title": "Architecture Sync - Auth Migration Decision",
+    "source_type": "Meeting Transcript",
+    "date": "2026-09-03",
+    "content": "Decision: Move all internal microservices from session cookies to short-lived JWTs (15-minute expiry) with rotating refresh tokens. Reasoning: Mobile clients had session drop issues behind the regional load balancer. Owner: Priya (Platform Team)."
+  },
+  {
+    "id": "DOC-003",
+    "title": "Q4 Vendor Selection Update",
+    "source_type": "Email",
+    "date": "2026-11-18",
+    "content": "We paused the legacy analytics vendor contract due to high egress fees and approved migrating event logs to BigQuery starting January."
+  }
+]

@@ -37,6 +37,7 @@ MEMORY_FILE = "memory_store.json"
 MODEL_NAME = "gemini-3.5-flash-lite"
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMS = 768
+DEFAULT_API_KEY = ""  # Keep empty on public GitHub; store real key in Streamlit Secrets
 
 SOURCE_TYPES: List[str] = [
     "Meeting Transcript",
@@ -1317,196 +1318,272 @@ def render_connection_matrix(memory_records: List[Dict[str, Any]]) -> None:
 # 9. MASTER FUTURISTIC VOLUMETRIC CSS ENGINE
 # =============================================================================
 def inject_futuristic_css() -> None:
-    """Injects the volumetric cyber-HUD stylesheet with spring motion & holographic lighting."""
+    """Injects a clean, minimalist dark-navy & purple stylesheet with calm surfaces and smooth motion."""
     st.markdown("""
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
       html, body, [class*="css"] { font-family: 'Inter', sans-serif !important; }
-      /* GPU-Accelerated Futuristic Keyframes */
+
       @keyframes springReveal {
-        0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); filter: blur(4px); }
-        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
-      }
-      @keyframes holoSweep {
-        0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
-        25%  { opacity: 0.62; }
-        55%  { opacity: 0.25; }
-        100% { transform: translateX(260%) skewX(-24deg); opacity: 0; }
+        0%   { opacity: 0; transform: translate3d(0, 12px, 0); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0); }
       }
       @keyframes textFlow {
         0%   { background-position: 0% 50%; }
         50%  { background-position: 100% 50%; }
         100% { background-position: 0% 50%; }
       }
-      @keyframes volumetricGlow {
-        0%, 100% { border-color: rgba(99, 102, 241, 0.34); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.86), 0 0 34px rgba(99, 102, 241, 0.16), inset 0 1px 0 rgba(165, 180, 252, 0.24); }
-        50% { border-color: rgba(139, 92, 246, 0.60); box-shadow: 0 28px 80px rgba(0, 0, 0, 0.90), 0 0 54px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(167, 139, 250, 0.26); }
-      }
-      /* Pitch-Black Canvas + Dual Volumetric Spotlights + Subtle Cyber Grid */
-      .stApp { background-color: #03050F; background-image: radial-gradient(ellipse 65% 38% at 50% -8%, rgba(99, 102, 241, 0.24) 0%, transparent 66%), radial-gradient(circle at 8% 18%, rgba(37, 99, 235, 0.16) 0%, transparent 36%), radial-gradient(circle at 92% 14%, rgba(139, 92, 246, 0.14) 0%, transparent 36%), linear-gradient(rgba(99, 102, 241, 0.032) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 102, 241, 0.032) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px; color: #F1F5F9; }
-      [data-testid="stSidebar"] { background: linear-gradient(180deg, #060919 0%, #03050F 100%); border-right: 1px solid rgba(99, 102, 241, 0.25); }
+
       header[data-testid="stHeader"] { background: transparent !important; }
-      .block-container { padding-top: 3.4rem !important; padding-bottom: 3.2rem; max-width: 1160px; margin: 0 auto; }
-      /* Custom Glowing Scrollbar */
-      ::-webkit-scrollbar { width: 8px; height: 8px; }
-      ::-webkit-scrollbar-track { background: #03050F; }
-      ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #6366F1, #2563EB); border-radius: 999px; }
-      /* Volumetric Holographic Hero */
-      .echo-hero { position: relative; overflow: hidden; text-align: center; padding: 1.35rem 2rem; margin-top: 0.35rem; border-radius: 24px; background: linear-gradient(145deg, rgba(99, 102, 241, 0.13), rgba(8, 10, 26, 0.94) 50%, rgba(139, 92, 246, 0.11)); border: 1px solid rgba(99, 102, 241, 0.36); animation: springReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) both, volumetricGlow 8s ease-in-out infinite; margin-bottom: 0.9rem; }
-      .echo-hero::after { content: ""; position: absolute; top: 0; left: 0; width: 34%; height: 100%; background: linear-gradient(90deg, transparent, rgba(129, 140, 248, 0.24), transparent); animation: holoSweep 7s cubic-bezier(0.4, 0, 0.2, 1) infinite; pointer-events: none; }
-      .hero-brand { display: inline-flex; align-items: center; gap: 12px; justify-content: center; }
-      .echo-title { font-family: 'Space Grotesk', sans-serif !important; font-size: 2.7rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; background: linear-gradient(90deg, #FFFFFF 0%, #818CF8 35%, #2563EB 68%, #8B5CF6 100%); background-size: 220% auto; animation: textFlow 8s ease infinite; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-      .echo-subtitle { color: #94A3B8; font-size: 0.96rem; margin: 0.4rem auto 0 auto; max-width: 680px; }
-      /* Magnetic Focus Glow on Inputs */
-      input, textarea, [data-baseweb="select"] > div { transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important; }
-      input:focus, textarea:focus { box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.78), 0 0 28px rgba(99, 102, 241, 0.28) !important; }
-      /* 4-Card KPI Strip */
-      .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin: 1rem 0 1.25rem 0; }
-      .kpi-card { background: linear-gradient(160deg, rgba(12, 15, 38, 0.92), rgba(7, 9, 24, 0.96)); border: 1px solid rgba(99, 102, 241, 0.18); border-radius: 16px; padding: 0.95rem 1.1rem; text-align: center; opacity: 0; animation: springReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease, box-shadow 0.45s ease; }
-      .kpi-card:nth-child(1) { animation-delay: 0.06s; }
-      .kpi-card:nth-child(2) { animation-delay: 0.14s; }
-      .kpi-card:nth-child(3) { animation-delay: 0.22s; }
-      .kpi-card:nth-child(4) { animation-delay: 0.30s; }
-      .kpi-card:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: rgba(99, 102, 241, 0.72); box-shadow: 0 16px 38px rgba(99, 102, 241, 0.24); }
-      .kpi-top-c { border-top: 2.5px solid #6366F1; }
-      .kpi-top-b { border-top: 2.5px solid #2563EB; }
-      .kpi-top-m { border-top: 2.5px solid #8B5CF6; }
-      .kpi-top-s { border-top: 2.5px solid #94A3B8; }
-      .kpi-head { display: inline-flex; align-items: center; gap: 6px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #94A3B8; }
-      .kpi-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.85rem; font-weight: 700; margin-top: 0.25rem; color: #FFFFFF; text-shadow: 0 0 20px rgba(99, 102, 241, 0.32); }
-      /* Grounding Audit Bar */
-      .audit-bar { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid rgba(99, 102, 241, 0.16); }
-      .audit-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 999px; background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.36); color: #A5B4FC; }
-      .audit-chip-mag { background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.38); color: #A78BFA; }
-      /* Centered Glass Pill Tabs */
-      .stTabs [data-baseweb="tab-list"] { justify-content: center; flex-wrap: wrap; gap: 0.42rem; background: rgba(8, 11, 28, 0.95); padding: 0.44rem; border-radius: 15px; border: 1px solid rgba(99, 102, 241, 0.26); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58); margin-bottom: 1.15rem; }
-      .stTabs [data-baseweb="tab"] {
-        border-radius: 11px;
-        padding: 0.5rem 1rem;
-        color: #94A3B8;
-        font-weight: 600;
-        font-size: 0.84rem;
-        transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+
+      .stApp {
+        background-color: #040611;
+        background-image:
+          radial-gradient(ellipse 65% 35% at 50% -10%, rgba(99, 102, 241, 0.16) 0%, transparent 65%),
+          radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.10) 0%, transparent 40%);
+        color: #E2E8F0;
       }
-      .stTabs [data-baseweb="tab"]:hover { color: #C7D2FE; background: rgba(99, 102, 241, 0.08); }
-      .stTabs [aria-selected="true"] {
-        background: linear-gradient(90deg, #3730A3 0%, #4F46E5 60%, #2563EB 130%) !important;
-        color: #FFFFFF !important;
-        box-shadow: 0 4px 24px rgba(99, 102, 241, 0.46);
+
+      [data-testid="stSidebar"] {
+        background: #060916;
+        border-right: 1px solid rgba(148, 163, 184, 0.12);
       }
-      .stTabs [data-baseweb="tab-highlight"] { display: none; }
-      /* Silky Spring Buttons */
-      .stButton > button, .stDownloadButton > button {
-        border-radius: 11px;
-        font-weight: 600;
-        border: 1px solid rgba(99, 102, 241, 0.45);
-        background: linear-gradient(90deg, #312E81 0%, #4338CA 100%);
-        color: #FFFFFF;
-        transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.38s ease, border-color 0.38s ease;
+
+      .block-container {
+        padding-top: 3.2rem !important;
+        padding-bottom: 3rem;
+        max-width: 1020px;
+        margin: 0 auto;
       }
-      .stButton > button:hover, .stDownloadButton > button:hover { border-color: #A5B4FC; box-shadow: 0 8px 30px rgba(99, 102, 241, 0.50); transform: translate3d(0, -2px, 0) scale(1.012); }
-      /* Echo Alert Cards */
-      .echo-alert {
-        border-radius: 14px;
-        padding: 1.05rem 1.3rem;
-        margin-bottom: 0.85rem;
+
+      /* Clean, Minimal Hero */
+      .echo-hero {
+        text-align: center;
+        padding: 1.4rem 1.8rem;
+        border-radius: 18px;
+        background: rgba(12, 16, 36, 0.58);
+        border: 1px solid rgba(129, 140, 248, 0.20);
         animation: springReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        margin-bottom: 1.25rem;
       }
-      .echo-alert:hover { transform: translateX(5px); }
-      .alert-conflict { background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.48); border-left: 4px solid #8B5CF6; }
-      .alert-solution { background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.48); border-left: 4px solid #6366F1; }
-      .alert-context { background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(37, 99, 235, 0.44); border-left: 4px solid #2563EB; }
-      .echo-alert-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-bottom: 0.45rem; }
-      .echo-alert-pill {
+      .hero-brand { display: inline-flex; align-items: center; gap: 10px; justify-content: center; }
+      .echo-title {
+        font-family: 'Space Grotesk', sans-serif !important;
+        font-size: 2.35rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        margin: 0;
+        background: linear-gradient(90deg, #F8FAFC 0%, #A5B4FC 55%, #8B5CF6 100%);
+        background-size: 200% auto;
+        animation: textFlow 10s ease infinite;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .echo-subtitle {
+        color: #94A3B8;
+        font-size: 0.92rem;
+        margin: 0.35rem auto 0 auto;
+        max-width: 580px;
+      }
+
+      /* Smooth Subtle Inputs */
+      input, textarea, [data-baseweb="select"] > div {
+        transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+      }
+      input:focus, textarea:focus {
+        box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.55) !important;
+      }
+
+      /* Minimal Flat KPI Strip */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.75rem;
+        margin: 1.15rem 0 1.25rem 0;
+      }
+      .kpi-card {
+        background: rgba(12, 16, 36, 0.52);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        text-align: center;
+        transition: border-color 0.25s ease, transform 0.25s ease;
+      }
+      .kpi-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(129, 140, 248, 0.42);
+      }
+      .kpi-top-c, .kpi-top-b, .kpi-top-m, .kpi-top-s { border-top: 1px solid rgba(148, 163, 184, 0.14); }
+      .kpi-head {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.7rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        color: #FFFFFF;
-        background: rgba(255, 255, 255, 0.12);
-        padding: 0.24rem 0.68rem;
-        border-radius: 999px;
-      }
-      .echo-alert-src { font-weight: 700; color: #FFFFFF; font-size: 0.93rem; }
-      .echo-alert-body { color: #E2E8F0; font-size: 0.92rem; line-height: 1.55; }
-      /* Decision Timeline & Gap Cards */
-      .decision-row {
-        position: relative;
-        background: linear-gradient(145deg, rgba(11, 13, 34, 0.90), rgba(7, 9, 24, 0.94));
-        border: 1px solid rgba(99, 102, 241, 0.22);
-        border-left: 3px solid #6366F1;
-        border-radius: 13px;
-        padding: 0.85rem 1.15rem;
-        margin-bottom: 0.65rem;
-        transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.32s ease, box-shadow 0.32s ease;
-      }
-      .decision-row:hover { transform: translateX(5px); border-color: rgba(99, 102, 241, 0.62); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12); }
-      .decision-meta { font-size: 0.75rem; color: #94A3B8; font-weight: 600; margin-bottom: 0.28rem; }
-      .decision-txt  { font-size: 0.94rem; color: #F1F5F9; font-weight: 500; }
-      .gap-card {
-        background: rgba(8, 11, 28, 0.92);
-        border: 1px solid rgba(139, 92, 246, 0.28);
-        border-radius: 15px;
-        padding: 1rem 1.25rem;
-        margin-bottom: 0.8rem;
-      }
-      .gap-title {
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 0.82rem;
+        font-size: 0.68rem;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.09em;
-        color: #8B5CF6;
-        margin-bottom: 0.45rem;
+        letter-spacing: 0.08em;
+        color: #94A3B8;
       }
-      /* Expanders, Chat & Pills */
+      .kpi-value {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.55rem;
+        font-weight: 700;
+        margin-top: 0.2rem;
+        color: #F8FAFC;
+      }
+
+      /* Clean Audit Strip */
+      .audit-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.6rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+      }
+      .audit-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.72rem;
+        font-weight: 500;
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+        background: rgba(99, 102, 241, 0.10);
+        border: 1px solid rgba(129, 140, 248, 0.24);
+        color: #C7D2FE;
+      }
+      .audit-chip-mag {
+        background: rgba(139, 92, 246, 0.12);
+        border-color: rgba(167, 139, 250, 0.28);
+        color: #DDD6FE;
+      }
+
+      /* Simple Clean Tabs */
+      .stTabs [data-baseweb="tab-list"] {
+        justify-content: center;
+        gap: 0.35rem;
+        background: rgba(12, 16, 36, 0.62);
+        padding: 0.35rem;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        margin-bottom: 1.1rem;
+      }
+      .stTabs [data-baseweb="tab"] {
+        border-radius: 8px;
+        padding: 0.45rem 0.95rem;
+        color: #94A3B8;
+        font-weight: 500;
+        font-size: 0.85rem;
+        transition: all 0.2s ease;
+      }
+      .stTabs [data-baseweb="tab"]:hover { color: #F8FAFC; background: rgba(129, 140, 248, 0.08); }
+      .stTabs [aria-selected="true"] {
+        background: rgba(79, 70, 229, 0.35) !important;
+        border: 1px solid rgba(129, 140, 248, 0.45) !important;
+        color: #FFFFFF !important;
+        font-weight: 600;
+      }
+      .stTabs [data-baseweb="tab-highlight"] { display: none; }
+
+      /* Clean Subtle Buttons */
+      .stButton > button, .stDownloadButton > button {
+        border-radius: 10px;
+        font-weight: 500;
+        font-size: 0.86rem;
+        border: 1px solid rgba(129, 140, 248, 0.28);
+        background: rgba(30, 41, 82, 0.65);
+        color: #E2E8F0;
+        transition: all 0.22s ease;
+      }
+      .stButton > button:hover, .stDownloadButton > button:hover {
+        border-color: rgba(165, 180, 252, 0.65);
+        background: rgba(67, 56, 202, 0.55);
+        color: #FFFFFF;
+        transform: translateY(-1px);
+      }
+
+      /* Calm Alert Cards */
+      .echo-alert {
+        border-radius: 12px;
+        padding: 0.95rem 1.15rem;
+        margin-bottom: 0.75rem;
+        background: rgba(12, 16, 36, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      .alert-conflict { border-left: 3px solid #A78BFA; }
+      .alert-solution { border-left: 3px solid #6366F1; }
+      .alert-context  { border-left: 3px solid #3B82F6; }
+      .echo-alert-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; }
+      .echo-alert-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #C7D2FE;
+        background: rgba(99, 102, 241, 0.16);
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+      }
+      .echo-alert-src { font-weight: 600; color: #F8FAFC; font-size: 0.9rem; }
+      .echo-alert-body { color: #CBD5E1; font-size: 0.9rem; line-height: 1.5; }
+
+      /* Clean Decision & Gap Cards */
+      .decision-row {
+        background: rgba(12, 16, 36, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-left: 3px solid #6366F1;
+        border-radius: 10px;
+        padding: 0.8rem 1.05rem;
+        margin-bottom: 0.55rem;
+      }
+      .decision-meta { font-size: 0.74rem; color: #94A3B8; font-weight: 500; margin-bottom: 0.2rem; }
+      .decision-txt  { font-size: 0.92rem; color: #F1F5F9; font-weight: 500; }
+
+      .gap-card {
+        background: rgba(12, 16, 36, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 12px;
+        padding: 0.9rem 1.1rem;
+        margin-bottom: 0.7rem;
+      }
+      .gap-title { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: #A5B4FC; margin-bottom: 0.35rem; font-weight: 600; }
+
+      /* Clean Expanders, Chat & Pills */
       [data-testid="stExpander"] {
-        background: rgba(8, 11, 28, 0.90);
-        border: 1px solid rgba(99, 102, 241, 0.22);
-        border-radius: 14px;
-        margin-bottom: 0.65rem;
-        transition: border-color 0.35s ease, box-shadow 0.35s ease;
-      }
-      [data-testid="stExpander"]:hover { border-color: rgba(99, 102, 241, 0.50); box-shadow: 0 8px 28px rgba(99, 102, 241, 0.11); }
-      [data-testid="stChatMessage"] {
-        background: rgba(8, 11, 28, 0.90);
-        border: 1px solid rgba(99, 102, 241, 0.20);
-        border-radius: 14px;
-        padding: 0.85rem 1.1rem;
+        background: rgba(12, 16, 36, 0.52);
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        border-radius: 12px;
         margin-bottom: 0.6rem;
-        animation: springReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
       }
-      .tag-pill {
+      [data-testid="stChatMessage"] {
+        background: rgba(12, 16, 36, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 12px;
+        padding: 0.8rem 1rem;
+        margin-bottom: 0.55rem;
+      }
+      .tag-pill, .entity-pill {
         display: inline-block;
-        font-size: 0.74rem;
-        font-weight: 600;
-        color: #A78BFA;
-        background: rgba(139, 92, 246, 0.15);
-        border: 1px solid rgba(139, 92, 246, 0.40);
-        padding: 0.16rem 0.62rem;
+        font-size: 0.72rem;
+        font-weight: 500;
+        padding: 0.14rem 0.55rem;
         border-radius: 999px;
-        margin-right: 0.35rem;
+        margin-right: 0.3rem;
         margin-top: 0.25rem;
       }
-      .entity-pill {
-        display: inline-block;
-        font-size: 0.74rem;
-        font-weight: 600;
-        color: #A5B4FC;
-        background: rgba(99, 102, 241, 0.15);
-        border: 1px solid rgba(99, 102, 241, 0.40);
-        padding: 0.16rem 0.62rem;
-        border-radius: 999px;
-        margin-right: 0.35rem;
-        margin-top: 0.25rem;
-      }
-      .risk-high   { color: #FDA4AF; font-weight: 700; }
-      .risk-medium { color: #A78BFA; font-weight: 700; }
-      .risk-low    { color: #818CF8; font-weight: 700; }
+      .entity-pill { color: #C7D2FE; background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(129, 140, 248, 0.28); }
+      .tag-pill    { color: #DDD6FE; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(167, 139, 250, 0.28); }
+      .risk-high   { color: #FDA4AF; font-weight: 600; }
+      .risk-medium { color: #FDE68A; font-weight: 600; }
+      .risk-low    { color: #A5B4FC; font-weight: 600; }
     </style>
     """, unsafe_allow_html=True)
+
+
 # =============================================================================
 # 10. STREAMLIT APP STATE INITIALIZATION & MAIN UI ORCHESTRATION
 # =============================================================================
@@ -1528,23 +1605,36 @@ def init_session_state() -> None:
         st.session_state.uploader_key = 0
 
 def resolve_api_key() -> str:
-    """Resolves the Gemini API key from environment, Streamlit Secrets, or sidebar override."""
-    default_key = os.getenv("GEMINI_API_KEY", "")
-    if not default_key:
-        try:
-            default_key = st.secrets.get("GEMINI_API_KEY", "")
-        except Exception:
-            default_key = ""
+    """Silently resolves the Gemini API key with zero API key input shown anywhere in the UI."""
+    active_key = ""
+
+    for env_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        val = os.getenv(env_name, "").strip()
+        if val:
+            active_key = val
+            break
+
+    if not active_key:
+        for sec_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            try:
+                if sec_name in st.secrets:
+                    val = str(st.secrets[sec_name]).strip()
+                    if val:
+                        active_key = val
+                        break
+            except Exception:
+                pass
+
+    if not active_key and DEFAULT_API_KEY.strip():
+        active_key = DEFAULT_API_KEY.strip()
+
     with st.sidebar:
-        st.markdown("### ◈ System Configuration")
-        api_key = st.text_input(
-            "Gemini API Key",
-            type="password",
-            value=default_key,
-            help="Automatically loaded from Streamlit Secrets. Override here only if needed.",
-        )
+        st.markdown("### ◈ Workspace Controls")
+        if active_key:
+            st.success("✦ AI Engine Connected")
+        else:
+            st.warning("AI Engine offline — set GEMINI_API_KEY in Streamlit Secrets.")
         st.markdown("---")
-        st.markdown("### ◈ Quick Actions")
         if st.button("Reset to 10 Sample Records", use_container_width=True):
             st.session_state.memory = [dict(item) for item in SAMPLE_DATA]
             save_memory(st.session_state.memory)
@@ -1555,7 +1645,9 @@ def resolve_api_key() -> str:
         if st.button("Clear Chat History", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
-    return api_key
+
+    return active_key
+
 
 def render_top_search_hub(api_key: str) -> None:
     """Renders the top-positioned Ask Echo bar, role selector, starter chips, and chat feed."""
@@ -1594,23 +1686,26 @@ def render_top_search_hub(api_key: str) -> None:
         else:
             st.session_state.messages.append({"role": "user", "content": active_question})
             with st.spinner("Running 768-d semantic search & verifying grounding..."):
-                client = genai.Client(api_key=api_key)
-                answer, ranked, audit = ask_echo(
-                    client,
-                    active_question,
-                    st.session_state.memory,
-                    st.session_state.messages,
-                    role=selected_role,
-                )
-                st.session_state.messages.append(
-                    {
-                        "role": "assistant",
-                        "content": answer,
-                        "ranked": ranked,
-                        "audit": audit,
-                        "role_lens": selected_role,
-                    }
-                )
+                try:
+                    client = genai.Client(api_key=api_key)
+                    answer, ranked, audit = ask_echo(
+                        client,
+                        active_question,
+                        st.session_state.memory,
+                        st.session_state.messages,
+                        role=selected_role,
+                    )
+                    st.session_state.messages.append(
+                        {
+                            "role": "assistant",
+                            "content": answer,
+                            "ranked": ranked,
+                            "audit": audit,
+                            "role_lens": selected_role,
+                        }
+                    )
+                except Exception as exc:
+                    st.error(f"Gemini API error: {exc}")
 
     if st.session_state.messages:
         for msg in st.session_state.messages[-4:]:
@@ -1637,7 +1732,7 @@ def render_top_search_hub(api_key: str) -> None:
 
 def render_wide_ingestion_hub(api_key: str) -> None:
     """Renders the full-width Multi-File Batch Upload & Text Ingestion panel."""
-    with st.expander("◈ Upload Multiple Files or Paste New Organizational Memory", expanded=True):
+    with st.expander("＋ Upload Files or Paste Organizational Memory", expanded=False):
         c_title, c_type, c_owner = st.columns([2.0, 1.1, 0.9])
         doc_title = c_title.text_input(
             "Title (optional for multi-file uploads)",
@@ -2111,8 +2206,6 @@ def main() -> None:
     </div>
     """, unsafe_allow_html=True)
 
-    # Interactive Neural Constellation Mesh Strip
-    render_neural_constellation_banner(st.session_state.memory)
 
     # Top Search / Ask Echo Hub
     render_top_search_hub(api_key)

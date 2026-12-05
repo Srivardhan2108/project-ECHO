@@ -98,14 +98,14 @@ ROLE_PROFILES: Dict[str, Dict[str, str]] = {
 SVG_ICONS: Dict[str, str] = {
     "brain": (
         '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" '
-        'stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#6366F1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3v1a3 3 0 0 0 1 5.83V18'
         'a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1.17A3 3 0 0 0 19 11v-1a3 3 0 0 0-3-3V6a4 4 0 0 0-4-4Z"/>'
         '<path d="M12 2v19"/><path d="M8 10h8"/><path d="M9 14h6"/></svg>'
     ),
     "docs": (
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
-        'stroke="#00E5FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#6366F1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
         '<line x1="8" y1="13" x2="16" y2="13"/>'
         '<line x1="8" y1="17" x2="13" y2="17"/>'
@@ -113,14 +113,14 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "decision": (
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
-        'stroke="#3B82F6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#2563EB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         '<circle cx="12" cy="12" r="9"/>'
         '<path d="m9 12 2 2 4-4"/>'
         '</svg>'
     ),
     "nodes": (
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
-        'stroke="#E879F9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#8B5CF6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         '<circle cx="18" cy="5" r="3"/>'
         '<circle cx="6" cy="12" r="3"/>'
         '<circle cx="18" cy="19" r="3"/>'
@@ -130,7 +130,7 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "pulse": (
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
-        'stroke="#38BDF8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#94A3B8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
         '</svg>'
     ),
@@ -144,14 +144,14 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "shield": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
         '<path d="m9 12 2 2 4-4"/>'
         '</svg>'
     ),
     "alert": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#E879F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>'
         '<line x1="12" y1="9" x2="12" y2="13"/>'
         '<line x1="12" y1="17" x2="12.01" y2="17"/>'
@@ -159,20 +159,20 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "spark": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
         '</svg>'
     ),
     "timeline": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<circle cx="12" cy="12" r="10"/>'
         '<polyline points="12 6 12 12 16 14"/>'
         '</svg>'
     ),
     "upload": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
         '<polyline points="17 8 12 3 7 8"/>'
         '<line x1="12" y1="3" x2="12" y2="15"/>'
@@ -180,7 +180,7 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "export": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
         '<polyline points="7 10 12 15 17 10"/>'
         '<line x1="12" y1="15" x2="12" y2="3"/>'
@@ -440,16 +440,23 @@ def save_memory(records: List[Dict[str, Any]]) -> None:
         json.dump(records, fh, indent=2, ensure_ascii=False)
 
 def extract_text_from_upload(uploaded_file) -> str:
-    """Extracts plain text from uploaded .pdf, .txt, or .md files."""
+    """Safely extracts plain text from uploaded .pdf, .txt, .md, .csv, or .json files."""
     if uploaded_file is None:
         return ""
-    filename = uploaded_file.name.lower()
-    if filename.endswith(".pdf"):
-        reader = PdfReader(uploaded_file)
-        pages = [page.extract_text() or "" for page in reader.pages]
-        return "\n".join(pages).strip()
-    raw_bytes = uploaded_file.read()
-    return raw_bytes.decode("utf-8", errors="ignore").strip()
+    try:
+        raw_bytes = uploaded_file.getvalue()
+        if not raw_bytes:
+            return ""
+        filename = uploaded_file.name.lower()
+        if filename.endswith(".pdf"):
+            reader = PdfReader(io.BytesIO(raw_bytes))
+            pages = [page.extract_text() or "" for page in reader.pages]
+            return "\n".join(pages).strip()
+        return raw_bytes.decode("utf-8", errors="ignore").strip()
+    except Exception as exc:
+        st.warning(f"Could not read {getattr(uploaded_file, 'name', 'file')}: {exc}")
+        return ""
+
 
 def clean_json_text(raw: Optional[str]) -> str:
     """Strips optional markdown code fences from structured JSON model responses."""
@@ -837,18 +844,18 @@ def render_neural_constellation_banner(memory_records: List[Dict[str, Any]]) -> 
         <style>
           * {{ box-sizing: border-box; margin: 0; padding: 0; }}
           body {{ background: transparent; overflow: hidden; font-family: 'Inter', sans-serif; }}
-          .hud-strip {{ position: relative; width: 100%; height: 78px; border-radius: 16px; background: linear-gradient(90deg, rgba(4, 12, 24, 0.94), rgba(6, 18, 34, 0.90), rgba(14, 8, 28, 0.92)); border: 1px solid rgba(0, 229, 255, 0.30); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(165, 243, 252, 0.16); overflow: hidden; }}
+          .hud-strip {{ position: relative; width: 100%; height: 78px; border-radius: 16px; background: linear-gradient(90deg, rgba(7, 10, 26, 0.94), rgba(15, 12, 42, 0.90), rgba(7, 10, 26, 0.92)); border: 1px solid rgba(99, 102, 241, 0.30); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(165, 180, 252, 0.16); overflow: hidden; }}
           canvas {{ position: absolute; inset: 0; width: 100%; height: 100%; }}
           .overlay {{ position: relative; z-index: 2; height: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; }}
           .left-status {{ display: flex; align-items: center; gap: 10px; }}
-          .dot {{ width: 9px; height: 9px; border-radius: 50%; background: #00E5FF; box-shadow: 0 0 14px #00E5FF; animation: blink 2s ease-in-out infinite; }}
+          .dot {{ width: 9px; height: 9px; border-radius: 50%; background: #6366F1; box-shadow: 0 0 14px #6366F1; animation: blink 2s ease-in-out infinite; }}
           @keyframes blink {{ 0%, 100% {{ opacity: 1; transform: scale(1); }}
             50% {{ opacity: 0.45; transform: scale(1.35); }}
           }}
-          .status-txt {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #A5F3FC; }}
+          .status-txt {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #A5B4FC; }}
           .metrics {{ display: flex; gap: 12px; }}
-          .pill {{ font-size: 11px; font-weight: 600; color: #E0F2FE; background: rgba(0, 229, 255, 0.10); border: 1px solid rgba(0, 229, 255, 0.30); padding: 5px 12px; border-radius: 999px; backdrop-filter: blur(8px); }}
-          .pill-mag {{ color: #F5D0FE; background: rgba(232, 121, 249, 0.12); border-color: rgba(232, 121, 249, 0.34); }}
+          .pill {{ font-size: 11px; font-weight: 600; color: #C7D2FE; background: rgba(99, 102, 241, 0.10); border: 1px solid rgba(99, 102, 241, 0.30); padding: 5px 12px; border-radius: 999px; backdrop-filter: blur(8px); }}
+          .pill-mag {{ color: #A78BFA; background: rgba(139, 92, 246, 0.12); border-color: rgba(139, 92, 246, 0.34); }}
         </style>
       </head>
       <body>
@@ -884,7 +891,7 @@ def render_neural_constellation_banner(memory_records: List[Dict[str, Any]]) -> 
           window.addEventListener('resize', resize);
 
           const pts = [];
-          const colors = ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8'];
+          const colors = ['#6366F1', '#2563EB', '#8B5CF6', '#94A3B8'];
           for (let i = 0; i < 34; i++) {{
             pts.push({{
               x: Math.random() * 1100,
@@ -915,7 +922,7 @@ def render_neural_constellation_banner(memory_records: List[Dict[str, Any]]) -> 
                   ctx.beginPath();
                   ctx.moveTo(p.x, p.y);
                   ctx.lineTo(q.x, q.y);
-                  ctx.strokeStyle = 'rgba(0, 229, 255, ' + alpha.toFixed(3) + ')';
+                  ctx.strokeStyle = 'rgba(99, 102, 241, ' + alpha.toFixed(3) + ')';
                   ctx.lineWidth = 0.9;
                   ctx.stroke();
                 }}
@@ -987,12 +994,12 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
         <style>
           * {{ box-sizing: border-box; font-family: 'Inter', sans-serif; }}
-          body {{ margin: 0; background: transparent; color: #F0F9FF; }}
+          body {{ margin: 0; background: transparent; color: #F1F5F9; }}
           .grid-2 {{ display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; margin-bottom: 16px; }}
           .grid-2-rev {{ display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }}
-          .card {{ background: linear-gradient(155deg, rgba(8, 17, 32, 0.92), rgba(3, 7, 15, 0.96)); border: 1px solid rgba(0, 229, 255, 0.26); border-radius: 18px; padding: 18px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(103, 232, 249, 0.14); transition: border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }}
-          .card:hover {{ border-color: rgba(0, 229, 255, 0.62); transform: translateY(-2px); }}
-          .card-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: #22D3EE; margin: 0 0 12px 0; }}
+          .card {{ background: linear-gradient(155deg, rgba(10, 14, 34, 0.92), rgba(6, 8, 22, 0.96)); border: 1px solid rgba(99, 102, 241, 0.26); border-radius: 18px; padding: 18px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(129, 140, 248, 0.14); transition: border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }}
+          .card:hover {{ border-color: rgba(99, 102, 241, 0.62); transform: translateY(-2px); }}
+          .card-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: #7C3AED; margin: 0 0 12px 0; }}
           .chart-box {{ position: relative; height: 240px; }}
         </style>
       </head>
@@ -1020,7 +1027,7 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
 
         <script>
           Chart.defaults.color = '#94A3B8';
-          Chart.defaults.borderColor = 'rgba(56, 189, 248, 0.10)';
+          Chart.defaults.borderColor = 'rgba(148, 163, 184, 0.10)';
           Chart.defaults.animation = {{ duration: 1150, easing: 'easeOutQuart' }};
 
           new Chart(document.getElementById('sourceChart'), {{
@@ -1029,8 +1036,8 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               labels: {json.dumps(src_labels)},
               datasets: [{{
                 data: {json.dumps(src_vals)},
-                backgroundColor: ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8', '#818CF8', '#2DD4BF', '#F472B6', '#60A5FA'],
-                borderColor: '#030712',
+                backgroundColor: ['#6366F1', '#2563EB', '#8B5CF6', '#94A3B8', '#818CF8', '#2DD4BF', '#F472B6', '#60A5FA'],
+                borderColor: '#040714',
                 borderWidth: 3,
                 hoverOffset: 10
               }}]
@@ -1052,8 +1059,8 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               datasets: [{{
                 label: 'Mentions',
                 data: {json.dumps(ent_vals)},
-                backgroundColor: 'rgba(0, 229, 255, 0.78)',
-                borderColor: '#67E8F9',
+                backgroundColor: 'rgba(99, 102, 241, 0.78)',
+                borderColor: '#818CF8',
                 borderWidth: 1,
                 borderRadius: 9
               }}]
@@ -1072,12 +1079,12 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
 
           const ctx = document.getElementById('timelineChart').getContext('2d');
           const grad1 = ctx.createLinearGradient(0, 0, 0, 240);
-          grad1.addColorStop(0, 'rgba(0, 229, 255, 0.45)');
-          grad1.addColorStop(1, 'rgba(0, 229, 255, 0.01)');
+          grad1.addColorStop(0, 'rgba(99, 102, 241, 0.45)');
+          grad1.addColorStop(1, 'rgba(99, 102, 241, 0.01)');
 
           const grad2 = ctx.createLinearGradient(0, 0, 0, 240);
-          grad2.addColorStop(0, 'rgba(232, 121, 249, 0.38)');
-          grad2.addColorStop(1, 'rgba(232, 121, 249, 0.01)');
+          grad2.addColorStop(0, 'rgba(139, 92, 246, 0.38)');
+          grad2.addColorStop(1, 'rgba(139, 92, 246, 0.01)');
 
           new Chart(ctx, {{
             type: 'line',
@@ -1087,22 +1094,22 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
                 {{
                   label: 'Records Captured',
                   data: {json.dumps(month_docs)},
-                  borderColor: '#00E5FF',
+                  borderColor: '#6366F1',
                   backgroundColor: grad1,
                   fill: true,
                   tension: 0.42,
                   pointRadius: 5,
-                  pointBackgroundColor: '#A5F3FC'
+                  pointBackgroundColor: '#A5B4FC'
                 }},
                 {{
                   label: 'Decisions Extracted',
                   data: {json.dumps(month_decisions)},
-                  borderColor: '#E879F9',
+                  borderColor: '#8B5CF6',
                   backgroundColor: grad2,
                   fill: true,
                   tension: 0.42,
                   pointRadius: 5,
-                  pointBackgroundColor: '#F5D0FE'
+                  pointBackgroundColor: '#A78BFA'
                 }}
               ]
             }},
@@ -1124,14 +1131,14 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               datasets: [{{
                 data: {json.dumps(tag_vals)},
                 backgroundColor: [
-                  'rgba(0, 229, 255, 0.55)',
-                  'rgba(59, 130, 246, 0.55)',
-                  'rgba(232, 121, 249, 0.55)',
-                  'rgba(56, 189, 248, 0.55)',
+                  'rgba(99, 102, 241, 0.55)',
+                  'rgba(37, 99, 235, 0.55)',
+                  'rgba(139, 92, 246, 0.55)',
+                  'rgba(148, 163, 184, 0.55)',
                   'rgba(45, 212, 191, 0.55)',
                   'rgba(129, 140, 248, 0.55)'
                 ],
-                borderColor: '#030712',
+                borderColor: '#040714',
                 borderWidth: 2
               }}]
             }},
@@ -1140,7 +1147,7 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               maintainAspectRatio: false,
               scales: {{
                 r: {{
-                  grid: {{ color: 'rgba(56, 189, 248, 0.14)' }},
+                  grid: {{ color: 'rgba(148, 163, 184, 0.14)' }},
                   ticks: {{ display: false }}
                 }}
               }},
@@ -1174,7 +1181,7 @@ def render_knowledge_graph(
                 "id": doc_id,
                 "label": f"{doc_id}\n{rec['title'][:22]}",
                 "title": f"{rec['title']} | {rec['source_type']} ({rec['date']})",
-                "color": {"background": "#0284C7", "border": "#38BDF8"},
+                "color": {"background": "#3730A3", "border": "#94A3B8"},
                 "shape": "box",
                 "font": {"color": "#ffffff", "face": "Space Grotesk, sans-serif"},
             })
@@ -1187,9 +1194,9 @@ def render_knowledge_graph(
                     nodes.append({
                         "id": ent_id,
                         "label": ent,
-                        "color": {"background": "#00E5FF", "border": "#CFFAFE"},
+                        "color": {"background": "#6366F1", "border": "#C7D2FE"},
                         "shape": "ellipse",
-                        "font": {"color": "#020408", "face": "Inter, sans-serif", "bold": True},
+                        "font": {"color": "#F8FAFC", "face": "Inter, sans-serif", "bold": True},
                     })
                     seen_nodes.add(ent_id)
                 edges.append({"from": doc_id, "to": ent_id, "label": "mentions"})
@@ -1201,10 +1208,10 @@ def render_knowledge_graph(
                     nodes.append({
                         "id": tag_id,
                         "label": f"#{tag}",
-                        "color": {"background": "#E879F9", "border": "#FAE8FF"},
+                        "color": {"background": "#8B5CF6", "border": "#C4B5FD"},
                         "shape": "dot",
                         "size": 12,
-                        "font": {"color": "#F0F9FF", "face": "Inter, sans-serif"},
+                        "font": {"color": "#F1F5F9", "face": "Inter, sans-serif"},
                     })
                     seen_nodes.add(tag_id)
                 edges.append({"from": doc_id, "to": tag_id, "dashes": True})
@@ -1219,12 +1226,12 @@ def render_knowledge_graph(
             width: 100%;
             height: 540px;
             background:
-              radial-gradient(circle at 50% 22%, rgba(0, 229, 255, 0.12) 0%, transparent 55%),
-              radial-gradient(circle at 80% 80%, rgba(232, 121, 249, 0.08) 0%, transparent 45%),
-              linear-gradient(180deg, #050B16 0%, #020408 100%);
-            border: 1px solid rgba(0, 229, 255, 0.34);
+              radial-gradient(circle at 50% 22%, rgba(99, 102, 241, 0.12) 0%, transparent 55%),
+              radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 45%),
+              linear-gradient(180deg, #090B22 0%, #03050F 100%);
+            border: 1px solid rgba(99, 102, 241, 0.34);
             border-radius: 18px;
-            box-shadow: inset 0 0 60px rgba(0, 229, 255, 0.09);
+            box-shadow: inset 0 0 60px rgba(99, 102, 241, 0.09);
           }}
         </style>
       </head>
@@ -1242,7 +1249,7 @@ def render_knowledge_graph(
             }},
             interaction: {{ hover: true, navigationButtons: true }},
             edges: {{
-              color: {{ color: "rgba(56, 189, 248, 0.36)", highlight: "#00E5FF" }},
+              color: {{ color: "rgba(148, 163, 184, 0.36)", highlight: "#6366F1" }},
               font: {{ size: 10, color: "#94A3B8" }},
               smooth: {{ type: "dynamic" }}
             }}
@@ -1274,7 +1281,7 @@ def render_connection_matrix(memory_records: List[Dict[str, Any]]) -> None:
                 shared = sorted(set1 & set2)
                 score = len(shared)
                 alpha = min(0.78, 0.08 + score * 0.22) if score else 0.03
-                bg = f"rgba(0, 229, 255, {alpha:.2f})" if score else "rgba(255,255,255,0.02)"
+                bg = f"rgba(99, 102, 241, {alpha:.2f})" if score else "rgba(255,255,255,0.02)"
                 tip = ", ".join(shared) if shared else "No shared links"
                 cells.append(f"<td title='{tip}' style='background:{bg};'>{score}</td>")
         body_rows.append("<tr>" + "".join(cells) + "</tr>")
@@ -1285,12 +1292,12 @@ def render_connection_matrix(memory_records: List[Dict[str, Any]]) -> None:
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
         <style>
           body {{ margin: 0; background: transparent; font-family: 'Inter', sans-serif; color: #E2E8F0; }}
-          .mat-card {{ background: linear-gradient(155deg, rgba(8, 17, 32, 0.92), rgba(3, 7, 15, 0.96)); border: 1px solid rgba(0, 229, 255, 0.26); border-radius: 16px; padding: 16px 20px; }}
-          .mat-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #22D3EE; margin-bottom: 12px; }}
+          .mat-card {{ background: linear-gradient(155deg, rgba(10, 14, 34, 0.92), rgba(6, 8, 22, 0.96)); border: 1px solid rgba(99, 102, 241, 0.26); border-radius: 16px; padding: 16px 20px; }}
+          .mat-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #7C3AED; margin-bottom: 12px; }}
           table {{ width: 100%; border-collapse: separate; border-spacing: 4px; text-align: center; }}
-          th {{ font-size: 11px; color: #67E8F9; padding: 6px; font-weight: 700; }}
-          td {{ padding: 8px 6px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #FFFFFF; border: 1px solid rgba(0, 229, 255, 0.10); }}
-          .row-head {{ color: #67E8F9; background: transparent; border: none; text-align: left; font-size: 11px; }}
+          th {{ font-size: 11px; color: #818CF8; padding: 6px; font-weight: 700; }}
+          td {{ padding: 8px 6px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #FFFFFF; border: 1px solid rgba(99, 102, 241, 0.10); }}
+          .row-head {{ color: #818CF8; background: transparent; border: none; text-align: left; font-size: 11px; }}
           .diag {{ color: #475569; background: rgba(255,255,255,0.02); }}
         </style>
       </head>
@@ -1332,46 +1339,47 @@ def inject_futuristic_css() -> None:
         100% { background-position: 0% 50%; }
       }
       @keyframes volumetricGlow {
-        0%, 100% { border-color: rgba(0, 229, 255, 0.34); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.86), 0 0 34px rgba(0, 229, 255, 0.16), inset 0 1px 0 rgba(165, 243, 252, 0.24); }
-        50% { border-color: rgba(232, 121, 249, 0.60); box-shadow: 0 28px 80px rgba(0, 0, 0, 0.90), 0 0 54px rgba(59, 130, 246, 0.28), inset 0 1px 0 rgba(245, 208, 254, 0.26); }
+        0%, 100% { border-color: rgba(99, 102, 241, 0.34); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.86), 0 0 34px rgba(99, 102, 241, 0.16), inset 0 1px 0 rgba(165, 180, 252, 0.24); }
+        50% { border-color: rgba(139, 92, 246, 0.60); box-shadow: 0 28px 80px rgba(0, 0, 0, 0.90), 0 0 54px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(167, 139, 250, 0.26); }
       }
       /* Pitch-Black Canvas + Dual Volumetric Spotlights + Subtle Cyber Grid */
-      .stApp { background-color: #020408; background-image: radial-gradient(ellipse 65% 38% at 50% -8%, rgba(0, 229, 255, 0.24) 0%, transparent 66%), radial-gradient(circle at 8% 18%, rgba(59, 130, 246, 0.16) 0%, transparent 36%), radial-gradient(circle at 92% 14%, rgba(232, 121, 249, 0.14) 0%, transparent 36%), linear-gradient(rgba(0, 229, 255, 0.032) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, 0.032) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px; color: #F0F9FF; }
-      [data-testid="stSidebar"] { background: linear-gradient(180deg, #040812 0%, #020408 100%); border-right: 1px solid rgba(0, 229, 255, 0.25); }
-      .block-container { padding-top: 1.1rem; padding-bottom: 3.2rem; max-width: 1160px; margin: 0 auto; }
+      .stApp { background-color: #03050F; background-image: radial-gradient(ellipse 65% 38% at 50% -8%, rgba(99, 102, 241, 0.24) 0%, transparent 66%), radial-gradient(circle at 8% 18%, rgba(37, 99, 235, 0.16) 0%, transparent 36%), radial-gradient(circle at 92% 14%, rgba(139, 92, 246, 0.14) 0%, transparent 36%), linear-gradient(rgba(99, 102, 241, 0.032) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 102, 241, 0.032) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px; color: #F1F5F9; }
+      [data-testid="stSidebar"] { background: linear-gradient(180deg, #060919 0%, #03050F 100%); border-right: 1px solid rgba(99, 102, 241, 0.25); }
+      header[data-testid="stHeader"] { background: transparent !important; }
+      .block-container { padding-top: 3.4rem !important; padding-bottom: 3.2rem; max-width: 1160px; margin: 0 auto; }
       /* Custom Glowing Scrollbar */
       ::-webkit-scrollbar { width: 8px; height: 8px; }
-      ::-webkit-scrollbar-track { background: #020408; }
-      ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #00E5FF, #3B82F6); border-radius: 999px; }
+      ::-webkit-scrollbar-track { background: #03050F; }
+      ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #6366F1, #2563EB); border-radius: 999px; }
       /* Volumetric Holographic Hero */
-      .echo-hero { position: relative; overflow: hidden; text-align: center; padding: 1.55rem 2rem; border-radius: 24px; background: linear-gradient(145deg, rgba(0, 229, 255, 0.13), rgba(4, 9, 18, 0.94) 50%, rgba(232, 121, 249, 0.11)); border: 1px solid rgba(0, 229, 255, 0.36); animation: springReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) both, volumetricGlow 8s ease-in-out infinite; margin-bottom: 0.9rem; }
-      .echo-hero::after { content: ""; position: absolute; top: 0; left: 0; width: 34%; height: 100%; background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.24), transparent); animation: holoSweep 7s cubic-bezier(0.4, 0, 0.2, 1) infinite; pointer-events: none; }
+      .echo-hero { position: relative; overflow: hidden; text-align: center; padding: 1.35rem 2rem; margin-top: 0.35rem; border-radius: 24px; background: linear-gradient(145deg, rgba(99, 102, 241, 0.13), rgba(8, 10, 26, 0.94) 50%, rgba(139, 92, 246, 0.11)); border: 1px solid rgba(99, 102, 241, 0.36); animation: springReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) both, volumetricGlow 8s ease-in-out infinite; margin-bottom: 0.9rem; }
+      .echo-hero::after { content: ""; position: absolute; top: 0; left: 0; width: 34%; height: 100%; background: linear-gradient(90deg, transparent, rgba(129, 140, 248, 0.24), transparent); animation: holoSweep 7s cubic-bezier(0.4, 0, 0.2, 1) infinite; pointer-events: none; }
       .hero-brand { display: inline-flex; align-items: center; gap: 12px; justify-content: center; }
-      .echo-title { font-family: 'Space Grotesk', sans-serif !important; font-size: 2.7rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; background: linear-gradient(90deg, #FFFFFF 0%, #67E8F9 35%, #3B82F6 68%, #E879F9 100%); background-size: 220% auto; animation: textFlow 8s ease infinite; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+      .echo-title { font-family: 'Space Grotesk', sans-serif !important; font-size: 2.7rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; background: linear-gradient(90deg, #FFFFFF 0%, #818CF8 35%, #2563EB 68%, #8B5CF6 100%); background-size: 220% auto; animation: textFlow 8s ease infinite; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
       .echo-subtitle { color: #94A3B8; font-size: 0.96rem; margin: 0.4rem auto 0 auto; max-width: 680px; }
       /* Magnetic Focus Glow on Inputs */
       input, textarea, [data-baseweb="select"] > div { transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important; }
-      input:focus, textarea:focus { box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.78), 0 0 28px rgba(0, 229, 255, 0.28) !important; }
+      input:focus, textarea:focus { box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.78), 0 0 28px rgba(99, 102, 241, 0.28) !important; }
       /* 4-Card KPI Strip */
       .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin: 1rem 0 1.25rem 0; }
-      .kpi-card { background: linear-gradient(160deg, rgba(9, 18, 34, 0.92), rgba(4, 8, 16, 0.96)); border: 1px solid rgba(0, 229, 255, 0.18); border-radius: 16px; padding: 0.95rem 1.1rem; text-align: center; opacity: 0; animation: springReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease, box-shadow 0.45s ease; }
+      .kpi-card { background: linear-gradient(160deg, rgba(12, 15, 38, 0.92), rgba(7, 9, 24, 0.96)); border: 1px solid rgba(99, 102, 241, 0.18); border-radius: 16px; padding: 0.95rem 1.1rem; text-align: center; opacity: 0; animation: springReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease, box-shadow 0.45s ease; }
       .kpi-card:nth-child(1) { animation-delay: 0.06s; }
       .kpi-card:nth-child(2) { animation-delay: 0.14s; }
       .kpi-card:nth-child(3) { animation-delay: 0.22s; }
       .kpi-card:nth-child(4) { animation-delay: 0.30s; }
-      .kpi-card:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: rgba(0, 229, 255, 0.72); box-shadow: 0 16px 38px rgba(0, 229, 255, 0.24); }
-      .kpi-top-c { border-top: 2.5px solid #00E5FF; }
-      .kpi-top-b { border-top: 2.5px solid #3B82F6; }
-      .kpi-top-m { border-top: 2.5px solid #E879F9; }
-      .kpi-top-s { border-top: 2.5px solid #38BDF8; }
+      .kpi-card:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: rgba(99, 102, 241, 0.72); box-shadow: 0 16px 38px rgba(99, 102, 241, 0.24); }
+      .kpi-top-c { border-top: 2.5px solid #6366F1; }
+      .kpi-top-b { border-top: 2.5px solid #2563EB; }
+      .kpi-top-m { border-top: 2.5px solid #8B5CF6; }
+      .kpi-top-s { border-top: 2.5px solid #94A3B8; }
       .kpi-head { display: inline-flex; align-items: center; gap: 6px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #94A3B8; }
-      .kpi-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.85rem; font-weight: 700; margin-top: 0.25rem; color: #FFFFFF; text-shadow: 0 0 20px rgba(0, 229, 255, 0.32); }
+      .kpi-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.85rem; font-weight: 700; margin-top: 0.25rem; color: #FFFFFF; text-shadow: 0 0 20px rgba(99, 102, 241, 0.32); }
       /* Grounding Audit Bar */
-      .audit-bar { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid rgba(0, 229, 255, 0.16); }
-      .audit-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 999px; background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.36); color: #A5F3FC; }
-      .audit-chip-mag { background: rgba(232, 121, 249, 0.12); border: 1px solid rgba(232, 121, 249, 0.38); color: #F5D0FE; }
+      .audit-bar { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid rgba(99, 102, 241, 0.16); }
+      .audit-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 999px; background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.36); color: #A5B4FC; }
+      .audit-chip-mag { background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.38); color: #A78BFA; }
       /* Centered Glass Pill Tabs */
-      .stTabs [data-baseweb="tab-list"] { justify-content: center; flex-wrap: wrap; gap: 0.42rem; background: rgba(6, 12, 22, 0.95); padding: 0.44rem; border-radius: 15px; border: 1px solid rgba(0, 229, 255, 0.26); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58); margin-bottom: 1.15rem; }
+      .stTabs [data-baseweb="tab-list"] { justify-content: center; flex-wrap: wrap; gap: 0.42rem; background: rgba(8, 11, 28, 0.95); padding: 0.44rem; border-radius: 15px; border: 1px solid rgba(99, 102, 241, 0.26); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58); margin-bottom: 1.15rem; }
       .stTabs [data-baseweb="tab"] {
         border-radius: 11px;
         padding: 0.5rem 1rem;
@@ -1380,23 +1388,23 @@ def inject_futuristic_css() -> None:
         font-size: 0.84rem;
         transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       }
-      .stTabs [data-baseweb="tab"]:hover { color: #E0F2FE; background: rgba(0, 229, 255, 0.08); }
+      .stTabs [data-baseweb="tab"]:hover { color: #C7D2FE; background: rgba(99, 102, 241, 0.08); }
       .stTabs [aria-selected="true"] {
-        background: linear-gradient(90deg, #0284C7 0%, #06B6D4 60%, #3B82F6 130%) !important;
+        background: linear-gradient(90deg, #3730A3 0%, #4F46E5 60%, #2563EB 130%) !important;
         color: #FFFFFF !important;
-        box-shadow: 0 4px 24px rgba(0, 229, 255, 0.46);
+        box-shadow: 0 4px 24px rgba(99, 102, 241, 0.46);
       }
       .stTabs [data-baseweb="tab-highlight"] { display: none; }
       /* Silky Spring Buttons */
       .stButton > button, .stDownloadButton > button {
         border-radius: 11px;
         font-weight: 600;
-        border: 1px solid rgba(0, 229, 255, 0.45);
-        background: linear-gradient(90deg, #0369A1 0%, #0891B2 100%);
+        border: 1px solid rgba(99, 102, 241, 0.45);
+        background: linear-gradient(90deg, #312E81 0%, #4338CA 100%);
         color: #FFFFFF;
         transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.38s ease, border-color 0.38s ease;
       }
-      .stButton > button:hover, .stDownloadButton > button:hover { border-color: #A5F3FC; box-shadow: 0 8px 30px rgba(0, 229, 255, 0.50); transform: translate3d(0, -2px, 0) scale(1.012); }
+      .stButton > button:hover, .stDownloadButton > button:hover { border-color: #A5B4FC; box-shadow: 0 8px 30px rgba(99, 102, 241, 0.50); transform: translate3d(0, -2px, 0) scale(1.012); }
       /* Echo Alert Cards */
       .echo-alert {
         border-radius: 14px;
@@ -1406,9 +1414,9 @@ def inject_futuristic_css() -> None:
         transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       }
       .echo-alert:hover { transform: translateX(5px); }
-      .alert-conflict { background: rgba(232, 121, 249, 0.12); border: 1px solid rgba(232, 121, 249, 0.48); border-left: 4px solid #E879F9; }
-      .alert-solution { background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.48); border-left: 4px solid #00E5FF; }
-      .alert-context { background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.44); border-left: 4px solid #3B82F6; }
+      .alert-conflict { background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.48); border-left: 4px solid #8B5CF6; }
+      .alert-solution { background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.48); border-left: 4px solid #6366F1; }
+      .alert-context { background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(37, 99, 235, 0.44); border-left: 4px solid #2563EB; }
       .echo-alert-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-bottom: 0.45rem; }
       .echo-alert-pill {
         display: inline-flex;
@@ -1427,20 +1435,20 @@ def inject_futuristic_css() -> None:
       /* Decision Timeline & Gap Cards */
       .decision-row {
         position: relative;
-        background: linear-gradient(145deg, rgba(8, 16, 30, 0.90), rgba(4, 8, 16, 0.94));
-        border: 1px solid rgba(0, 229, 255, 0.22);
-        border-left: 3px solid #00E5FF;
+        background: linear-gradient(145deg, rgba(11, 13, 34, 0.90), rgba(7, 9, 24, 0.94));
+        border: 1px solid rgba(99, 102, 241, 0.22);
+        border-left: 3px solid #6366F1;
         border-radius: 13px;
         padding: 0.85rem 1.15rem;
         margin-bottom: 0.65rem;
         transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.32s ease, box-shadow 0.32s ease;
       }
-      .decision-row:hover { transform: translateX(5px); border-color: rgba(0, 229, 255, 0.62); box-shadow: 0 8px 24px rgba(0, 229, 255, 0.12); }
-      .decision-meta { font-size: 0.75rem; color: #38BDF8; font-weight: 600; margin-bottom: 0.28rem; }
-      .decision-txt  { font-size: 0.94rem; color: #F8FAFC; font-weight: 500; }
+      .decision-row:hover { transform: translateX(5px); border-color: rgba(99, 102, 241, 0.62); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12); }
+      .decision-meta { font-size: 0.75rem; color: #94A3B8; font-weight: 600; margin-bottom: 0.28rem; }
+      .decision-txt  { font-size: 0.94rem; color: #F1F5F9; font-weight: 500; }
       .gap-card {
-        background: rgba(6, 12, 22, 0.92);
-        border: 1px solid rgba(232, 121, 249, 0.28);
+        background: rgba(8, 11, 28, 0.92);
+        border: 1px solid rgba(139, 92, 246, 0.28);
         border-radius: 15px;
         padding: 1rem 1.25rem;
         margin-bottom: 0.8rem;
@@ -1450,21 +1458,21 @@ def inject_futuristic_css() -> None:
         font-size: 0.82rem;
         text-transform: uppercase;
         letter-spacing: 0.09em;
-        color: #E879F9;
+        color: #8B5CF6;
         margin-bottom: 0.45rem;
       }
       /* Expanders, Chat & Pills */
       [data-testid="stExpander"] {
-        background: rgba(6, 12, 22, 0.90);
-        border: 1px solid rgba(0, 229, 255, 0.22);
+        background: rgba(8, 11, 28, 0.90);
+        border: 1px solid rgba(99, 102, 241, 0.22);
         border-radius: 14px;
         margin-bottom: 0.65rem;
         transition: border-color 0.35s ease, box-shadow 0.35s ease;
       }
-      [data-testid="stExpander"]:hover { border-color: rgba(0, 229, 255, 0.50); box-shadow: 0 8px 28px rgba(0, 229, 255, 0.11); }
+      [data-testid="stExpander"]:hover { border-color: rgba(99, 102, 241, 0.50); box-shadow: 0 8px 28px rgba(99, 102, 241, 0.11); }
       [data-testid="stChatMessage"] {
-        background: rgba(6, 12, 22, 0.90);
-        border: 1px solid rgba(0, 229, 255, 0.20);
+        background: rgba(8, 11, 28, 0.90);
+        border: 1px solid rgba(99, 102, 241, 0.20);
         border-radius: 14px;
         padding: 0.85rem 1.1rem;
         margin-bottom: 0.6rem;
@@ -1474,9 +1482,9 @@ def inject_futuristic_css() -> None:
         display: inline-block;
         font-size: 0.74rem;
         font-weight: 600;
-        color: #F5D0FE;
-        background: rgba(232, 121, 249, 0.15);
-        border: 1px solid rgba(232, 121, 249, 0.40);
+        color: #A78BFA;
+        background: rgba(139, 92, 246, 0.15);
+        border: 1px solid rgba(139, 92, 246, 0.40);
         padding: 0.16rem 0.62rem;
         border-radius: 999px;
         margin-right: 0.35rem;
@@ -1486,17 +1494,17 @@ def inject_futuristic_css() -> None:
         display: inline-block;
         font-size: 0.74rem;
         font-weight: 600;
-        color: #A5F3FC;
-        background: rgba(0, 229, 255, 0.15);
-        border: 1px solid rgba(0, 229, 255, 0.40);
+        color: #A5B4FC;
+        background: rgba(99, 102, 241, 0.15);
+        border: 1px solid rgba(99, 102, 241, 0.40);
         padding: 0.16rem 0.62rem;
         border-radius: 999px;
         margin-right: 0.35rem;
         margin-top: 0.25rem;
       }
       .risk-high   { color: #FDA4AF; font-weight: 700; }
-      .risk-medium { color: #FDE68A; font-weight: 700; }
-      .risk-low    { color: #67E8F9; font-weight: 700; }
+      .risk-medium { color: #A78BFA; font-weight: 700; }
+      .risk-low    { color: #818CF8; font-weight: 700; }
     </style>
     """, unsafe_allow_html=True)
 # =============================================================================
@@ -1516,6 +1524,8 @@ def init_session_state() -> None:
         st.session_state.pending_question = None
     if "radar_text" not in st.session_state:
         st.session_state.radar_text = ""
+    if "uploader_key" not in st.session_state:
+        st.session_state.uploader_key = 0
 
 def resolve_api_key() -> str:
     """Resolves the Gemini API key from environment, Streamlit Secrets, or sidebar override."""
@@ -1626,15 +1636,27 @@ def render_top_search_hub(api_key: str) -> None:
                             st.write(f"- **[{rec['id']}] {rec['title']}** (similarity: `{score_txt}`)")
 
 def render_wide_ingestion_hub(api_key: str) -> None:
-    """Renders the full-width Upload & Text Ingestion panel right below the search bar."""
-    with st.expander("◈ Upload or Paste New Organizational Memory", expanded=True):
+    """Renders the full-width Multi-File Batch Upload & Text Ingestion panel."""
+    with st.expander("◈ Upload Multiple Files or Paste New Organizational Memory", expanded=True):
         c_title, c_type, c_owner = st.columns([2.0, 1.1, 0.9])
-        doc_title = c_title.text_input("Title", placeholder="e.g., Billing Service Incident - Dec 2026")
+        doc_title = c_title.text_input(
+            "Title (optional for multi-file uploads)",
+            placeholder="Leave blank to use each filename automatically",
+        )
         source_type = c_type.selectbox("Source Type", SOURCE_TYPES)
         doc_owner = c_owner.text_input("Owner / Team", placeholder="e.g., Platform Team")
 
-        c_file, c_text = st.columns([1, 1.85])
-        uploaded = c_file.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])
+        c_file, c_text = st.columns([1.2, 1.65])
+        uploaded_files = c_file.file_uploader(
+            "Select or drag MULTIPLE files (.pdf, .txt, .md, .csv, .json)",
+            type=["txt", "md", "pdf", "csv", "json"],
+            accept_multiple_files=True,
+            key=f"echo_batch_uploader_{st.session_state.get('uploader_key', 0)}",
+        )
+        if uploaded_files:
+            names = ", ".join(f.name for f in uploaded_files)
+            c_file.caption(f"✦ {len(uploaded_files)} file(s) staged: {names}")
+
         pasted_text = c_text.text_area(
             "Or paste text directly",
             height=105,
@@ -1642,54 +1664,89 @@ def render_wide_ingestion_hub(api_key: str) -> None:
         )
 
         if st.button("✦ Save, Index & Scan for Echo Alerts", use_container_width=True):
-            content = extract_text_from_upload(uploaded) if uploaded else pasted_text.strip()
-            if not doc_title.strip() or not content:
-                st.warning("Please enter a title and upload a file or paste text.")
+            items_to_ingest: List[Tuple[str, str]] = []
+            skipped_files: List[str] = []
+
+            if uploaded_files:
+                for uf in uploaded_files:
+                    text_body = extract_text_from_upload(uf)
+                    if text_body:
+                        clean_name = os.path.splitext(uf.name)[0].replace("_", " ").replace("-", " ").strip()
+                        if doc_title.strip() and len(uploaded_files) == 1:
+                            item_title = doc_title.strip()
+                        elif doc_title.strip():
+                            item_title = f"{doc_title.strip()} — {clean_name}"
+                        else:
+                            item_title = clean_name
+                        items_to_ingest.append((item_title, text_body))
+                    else:
+                        skipped_files.append(uf.name)
+
+            if pasted_text.strip():
+                paste_title = doc_title.strip() or f"{source_type} Note ({datetime.now().strftime('%H:%M')})"
+                items_to_ingest.append((paste_title, pasted_text.strip()))
+
+            if not items_to_ingest:
+                if skipped_files:
+                    st.warning(f"No readable text extracted from: {', '.join(skipped_files)} (scanned image PDFs need selectable text).")
+                else:
+                    st.warning("Please upload one or more files or paste text to ingest.")
             else:
-                new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
-                extracted = {
-                    "summary": content[:160],
-                    "decisions": [],
-                    "entities": [],
-                    "tags": [],
-                    "owner": doc_owner.strip() or "Unassigned",
-                    "risk_level": "Low",
-                }
-                alerts: List[Dict[str, str]] = []
-                vec = None
+                all_alerts: List[Dict[str, str]] = []
+                saved_ids: List[str] = []
+                client = genai.Client(api_key=api_key) if api_key else None
 
-                if api_key:
-                    with st.spinner("Extracting knowledge, indexing 768-d vector, & scanning for Echo Alerts..."):
-                        client = genai.Client(api_key=api_key)
-                        extracted = extract_knowledge_units(client, doc_title.strip(), content)
-                        vec = get_embedding(client, f"{doc_title.strip()}\n{content}")
-                        alerts = discover_forgotten_knowledge(
-                            client,
-                            f"Title: {doc_title.strip()}\n{content}",
-                            st.session_state.memory,
+                with st.spinner(f"Ingesting & indexing {len(items_to_ingest)} item(s) into organizational memory..."):
+                    for item_title, content in items_to_ingest:
+                        new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
+                        extracted = {
+                            "summary": content[:160],
+                            "decisions": [],
+                            "entities": [],
+                            "tags": [],
+                            "owner": doc_owner.strip() or "Unassigned",
+                            "risk_level": "Low",
+                        }
+                        vec = None
+
+                        if client is not None:
+                            extracted = extract_knowledge_units(client, item_title, content)
+                            vec = get_embedding(client, f"{item_title}\n{content}")
+                            found_alerts = discover_forgotten_knowledge(
+                                client,
+                                f"Title: {item_title}\n{content}",
+                                st.session_state.memory,
+                            )
+                            all_alerts.extend(found_alerts)
+
+                        final_owner = doc_owner.strip() or extracted.get("owner", "Unassigned")
+                        st.session_state.memory.append(
+                            {
+                                "id": new_id,
+                                "title": item_title,
+                                "source_type": source_type,
+                                "date": datetime.now().strftime("%Y-%m-%d"),
+                                "owner": final_owner,
+                                "risk_level": extracted.get("risk_level", "Low"),
+                                "content": content,
+                                "summary": extracted.get("summary", ""),
+                                "decisions": extracted.get("decisions", []),
+                                "entities": extracted.get("entities", []),
+                                "tags": extracted.get("tags", []),
+                                "embedding": vec,
+                            }
                         )
+                        saved_ids.append(new_id)
 
-                final_owner = doc_owner.strip() or extracted.get("owner", "Unassigned")
-                st.session_state.memory.append(
-                    {
-                        "id": new_id,
-                        "title": doc_title.strip(),
-                        "source_type": source_type,
-                        "date": datetime.now().strftime("%Y-%m-%d"),
-                        "owner": final_owner,
-                        "risk_level": extracted.get("risk_level", "Low"),
-                        "content": content,
-                        "summary": extracted.get("summary", ""),
-                        "decisions": extracted.get("decisions", []),
-                        "entities": extracted.get("entities", []),
-                        "tags": extracted.get("tags", []),
-                        "embedding": vec,
-                    }
-                )
                 save_memory(st.session_state.memory)
-                st.session_state.latest_alerts = alerts
-                st.success(f"Saved & indexed as {new_id}!")
+                st.session_state.latest_alerts = all_alerts[:6]
+                st.session_state.uploader_key = st.session_state.get("uploader_key", 0) + 1
+                msg = f"Saved & indexed {len(saved_ids)} record(s): {', '.join(saved_ids)}!"
+                if skipped_files:
+                    msg += f" (Skipped unreadable/empty: {', '.join(skipped_files)})"
+                st.success(msg)
                 st.rerun()
+
 
 def render_kpi_strip(memory_records: List[Dict[str, Any]]) -> None:
     """Renders the 4 staggered spring-animated KPI cards with custom SVG icons."""
@@ -1849,13 +1906,13 @@ def render_analytics_tab() -> None:
         st.markdown(f"""
         <div class="gap-card">
           <div class="gap-title">◈ Source Coverage Score: {gaps['coverage_pct']}%</div>
-          <div style="font-size:0.88rem; color:#CBD5E1; line-height:1.55;">
+          <div style="font-size:0.88rem; color:#2563EB; line-height:1.55;">
             <b>Uncaptured Source Channels:</b> {missing_txt}
           </div>
         </div>
         <div class="gap-card">
           <div class="gap-title">◈ Single-Mention Knowledge Silos</div>
-          <div style="font-size:0.88rem; color:#CBD5E1; line-height:1.55;">
+          <div style="font-size:0.88rem; color:#2563EB; line-height:1.55;">
             Entities appearing in only 1 record (potential institutional memory risk):<br>
             <b>{single_txt}</b>
           </div>
@@ -1882,7 +1939,7 @@ def render_graph_tab() -> None:
         ],
         label_visibility="collapsed",
     )
-    st.caption("Cobalt = Documents  •  Electric Cyan = People / Systems / Teams  •  Magenta = Topic Tags (drag, hover, & zoom)")
+    st.caption("Deep Navy = Documents  •  Indigo = People / Systems / Teams  •  Royal Violet = Topic Tags (drag, hover, & zoom)")
     render_knowledge_graph(st.session_state.memory, mode=graph_mode)
 
 def render_memory_bank_tab() -> None:
@@ -1939,6 +1996,101 @@ def render_memory_bank_tab() -> None:
 # =============================================================================
 # 11. APPLICATION ENTRYPOINT
 # =============================================================================
+
+def render_futuristic_intro_splash() -> None:
+    """Plays a sleek 2.3-second futuristic boot/loading intro once per session."""
+    if st.session_state.get("intro_played"):
+        return
+    st.session_state.intro_played = True
+    st.markdown(f"""
+    <style>
+      @keyframes introFadeOut {{
+        0%, 82% {{ opacity: 1; visibility: visible; }}
+        100%    {{ opacity: 0; visibility: hidden; pointer-events: none; }}
+      }}
+      @keyframes introBarFill {{
+        0%   {{ width: 0%; }}
+        45%  {{ width: 62%; }}
+        100% {{ width: 100%; }}
+      }}
+      @keyframes introRingSpin {{
+        0%   {{ transform: rotate(0deg); }}
+        100% {{ transform: rotate(360deg); }}
+      }}
+      .echo-splash {{
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.20) 0%, transparent 45%),
+          radial-gradient(circle at 60% 60%, rgba(139, 92, 246, 0.12) 0%, transparent 40%),
+          #03050F;
+        animation: introFadeOut 4.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        pointer-events: none;
+      }}
+      .splash-ring {{
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        border: 2px solid rgba(99, 102, 241, 0.18);
+        border-top-color: #6366F1;
+        border-right-color: #8B5CF6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 36px rgba(99, 102, 241, 0.35);
+        animation: introRingSpin 2.4s linear infinite;
+        margin-bottom: 1.2rem;
+      }}
+      .splash-title {{
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2.6rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: linear-gradient(90deg, #FFFFFF, #818CF8, #2563EB, #8B5CF6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 0;
+      }}
+      .splash-sub {{
+        font-size: 0.78rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #818CF8;
+        margin-top: 0.45rem;
+        opacity: 0.9;
+      }}
+      .splash-track {{
+        width: 260px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        margin-top: 1.35rem;
+        border: 1px solid rgba(99, 102, 241, 0.22);
+      }}
+      .splash-fill {{
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #6366F1, #2563EB, #8B5CF6);
+        box-shadow: 0 0 16px #6366F1;
+        animation: introBarFill 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }}
+    </style>
+    <div class="echo-splash">
+      <div class="splash-ring">{SVG_ICONS['brain']}</div>
+      <div class="splash-title">Project Echo</div>
+      <div class="splash-sub">Initializing Semantic Memory Core</div>
+      <div class="splash-track"><div class="splash-fill"></div></div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Project Echo",
@@ -1948,6 +2100,7 @@ def main() -> None:
     )
     inject_futuristic_css()
     init_session_state()
+    render_futuristic_intro_splash()
     api_key = resolve_api_key()
 
     # Hero Banner

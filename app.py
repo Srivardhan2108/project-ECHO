@@ -1,172 +1,539 @@
+"""
+Project Echo — Futuristic AI Organizational Memory System
+=========================================================
+A centralized, semantically searchable, proactive organizational memory platform
+powered by Google Gemini (gemini-3.5-flash-lite + gemini-embedding-001).
+
+Core Capabilities:
+1. Multi-Format Knowledge Ingestion (.txt, .md, .pdf, raw text)
+2. Automated AI Knowledge Unit Extraction (summaries, decisions, entities, tags, risks)
+3. 768-d Semantic Vector Retrieval with Cosine Similarity & Hybrid Fallback
+4. Role-Based Personalized Retrieval & Grounded Q&A with Citation Verification
+5. Proactive Forgotten Knowledge Discovery & Cross-Document Conflict Detection
+6. Interactive Knowledge Graph (vis-network) & 4-Chart Analytics Suite (Chart.js)
+7. Organizational Decision Ledger, Memory Evolution Timeline & Knowledge Gap Analyzer
+8. Live Interactive Neural Constellation HUD & Export Studio (MD / JSON / CSV)
+"""
+
+import csv
+import io
 import json
 import math
 import os
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+
 import streamlit as st
 import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 from pypdf import PdfReader
-
+# =============================================================================
+# 1. GLOBAL CONFIGURATION & CONSTANTS
+# =============================================================================
 MEMORY_FILE = "memory_store.json"
 MODEL_NAME = "gemini-3.5-flash-lite"
+EMBEDDING_MODEL = "gemini-embedding-001"
+EMBEDDING_DIMS = 768
 
-# --- Custom Futuristic Inline SVG Icons ---
-SVG_BRAIN = """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3v1a3 3 0 0 0 1 5.83V18a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1.17A3 3 0 0 0 19 11v-1a3 3 0 0 0-3-3V6a4 4 0 0 0-4-4Z"/><path d="M12 2v19"/><path d="M8 10h8"/><path d="M9 14h6"/></svg>"""
-SVG_DOCS = """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>"""
-SVG_DECISION = """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>"""
-SVG_NODES = """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E879F9" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>"""
-SVG_PULSE = """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>"""
-SVG_RADAR = """<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M12 12l6.5 -6.5"/></svg>"""
+SOURCE_TYPES: List[str] = [
+    "Meeting Transcript",
+    "Incident Report",
+    "Architecture Decision (ADR)",
+    "Technical Spec / RFC",
+    "Email",
+    "Slack / Chat Thread",
+    "Project Doc",
+    "Sprint Retrospective",
+    "Research / Audit Report",
+    "Policy / SOP",
+    "Client Feedback",
+    "Quick Note",
+]
 
-SAMPLE_DATA = [
+ROLE_PROFILES: Dict[str, Dict[str, str]] = {
+    "All Roles (General)": {
+        "focus": "Balanced organizational overview covering decisions, context, and owners.",
+        "instruction": "Provide a balanced, clear, and well-structured organizational summary.",
+        "badge": "GENERAL LENS",
+    },
+    "Engineering & Architecture": {
+        "focus": "Technical root causes, configs, infrastructure choices, and architecture trade-offs.",
+        "instruction": (
+            "Emphasize technical root causes, system architecture, exact configuration values, "
+            "performance metrics, and engineering trade-offs."
+        ),
+        "badge": "ENG LENS",
+    },
+    "Product & Leadership": {
+        "focus": "Strategic decisions, business impact, owners, timelines, and cost trade-offs.",
+        "instruction": (
+            "Emphasize strategic decisions, business impact, executive reasoning, owners, "
+            "delivery timelines, and budget/cost implications."
+        ),
+        "badge": "EXEC LENS",
+    },
+    "Data & Analytics": {
+        "focus": "Data pipelines, warehouse migrations, telemetry architecture, and KPIs.",
+        "instruction": (
+            "Emphasize data pipelines, storage choices, telemetry architecture, schema impacts, "
+            "and analytics cost/latency metrics."
+        ),
+        "badge": "DATA LENS",
+    },
+    "Security & Operations": {
+        "focus": "Authentication, rate limits, compliance policies, SLAs, and incident mitigation.",
+        "instruction": (
+            "Emphasize security policies, authentication standards, compliance guardrails, "
+            "reliability risks, and incident mitigation playbooks."
+        ),
+        "badge": "SECOPS LENS",
+    },
+}
+# =============================================================================
+# 2. FUTURISTIC INLINE SVG ICON LIBRARY
+# =============================================================================
+SVG_ICONS: Dict[str, str] = {
+    "brain": (
+        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" '
+        'stroke="#00E5FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3v1a3 3 0 0 0 1 5.83V18'
+        'a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1.17A3 3 0 0 0 19 11v-1a3 3 0 0 0-3-3V6a4 4 0 0 0-4-4Z"/>'
+        '<path d="M12 2v19"/><path d="M8 10h8"/><path d="M9 14h6"/></svg>'
+    ),
+    "docs": (
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
+        'stroke="#00E5FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
+        '<line x1="8" y1="13" x2="16" y2="13"/>'
+        '<line x1="8" y1="17" x2="13" y2="17"/>'
+        '</svg>'
+    ),
+    "decision": (
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
+        'stroke="#3B82F6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="9"/>'
+        '<path d="m9 12 2 2 4-4"/>'
+        '</svg>'
+    ),
+    "nodes": (
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
+        'stroke="#E879F9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="18" cy="5" r="3"/>'
+        '<circle cx="6" cy="12" r="3"/>'
+        '<circle cx="18" cy="19" r="3"/>'
+        '<line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>'
+        '<line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>'
+        '</svg>'
+    ),
+    "pulse": (
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
+        'stroke="#38BDF8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
+        '</svg>'
+    ),
+    "radar": (
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="9"/>'
+        '<circle cx="12" cy="12" r="4"/>'
+        '<path d="M12 12l6.5 -6.5"/>'
+        '</svg>'
+    ),
+    "shield": (
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+        'stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+        '<path d="m9 12 2 2 4-4"/>'
+        '</svg>'
+    ),
+    "alert": (
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+        'stroke="#E879F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>'
+        '<line x1="12" y1="9" x2="12" y2="13"/>'
+        '<line x1="12" y1="17" x2="12.01" y2="17"/>'
+        '</svg>'
+    ),
+    "spark": (
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+        'stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
+        '</svg>'
+    ),
+    "timeline": (
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+        'stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="10"/>'
+        '<polyline points="12 6 12 12 16 14"/>'
+        '</svg>'
+    ),
+    "upload": (
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+        'stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
+        '<polyline points="17 8 12 3 7 8"/>'
+        '<line x1="12" y1="3" x2="12" y2="15"/>'
+        '</svg>'
+    ),
+    "export": (
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
+        'stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
+        '<polyline points="7 10 12 15 17 10"/>'
+        '<line x1="12" y1="15" x2="12" y2="3"/>'
+        '</svg>'
+    ),
+}
+# =============================================================================
+# 3. RICH ENTERPRISE SAMPLE DATASET (10 INTERCONNECTED RECORDS)
+# =============================================================================
+SAMPLE_DATA: List[Dict[str, Any]] = [
     {
         "id": "DOC-001",
-        "title": "Payments Service Post-Mortem (6 Months Ago)",
+        "title": "Payments Service Post-Mortem — Flash Sale 504s",
         "source_type": "Incident Report",
         "date": "2026-06-12",
+        "owner": "Team Alpha",
+        "risk_level": "High",
         "content": (
-            "The checkout API suffered 504 timeouts during flash sales. "
-            "Root cause: PostgreSQL connection pool was capped at 20 connections. "
-            "Resolution: Team Alpha enabled PgBouncer in transaction pooling mode "
-            "and increased pool size to 100. Latency dropped by 78%."
+            "The checkout API suffered severe 504 gateway timeouts during the summer flash sale. "
+            "Root cause: PostgreSQL connection pool was capped at 20 active connections per replica, "
+            "causing queue starvation under burst traffic. "
+            "Resolution: Team Alpha enabled PgBouncer in transaction pooling mode and raised the "
+            "backend connection pool cap to 100. P95 checkout latency dropped by 78%."
         ),
-        "summary": "Checkout API 504 timeouts were fixed by enabling PgBouncer and raising PostgreSQL pool size to 100.",
-        "decisions": ["Enable PgBouncer in transaction pooling mode", "Increase DB pool size to 100"],
+        "summary": (
+            "Checkout API 504 timeouts were resolved by enabling PgBouncer in transaction pooling "
+            "mode and increasing the PostgreSQL pool size to 100, cutting latency by 78%."
+        ),
+        "decisions": [
+            "Enable PgBouncer in transaction pooling mode for all transactional databases",
+            "Increase PostgreSQL pool size from 20 to 100 across checkout services",
+        ],
         "entities": ["Payments Service", "PostgreSQL", "PgBouncer", "Team Alpha"],
-        "tags": ["timeout", "database", "504", "scaling"],
+        "tags": ["timeout", "database", "504", "scaling", "payments"],
     },
     {
         "id": "DOC-002",
-        "title": "Architecture Sync - Auth Migration Decision",
+        "title": "Architecture Sync — Auth Migration to Short-Lived JWTs",
         "source_type": "Architecture Decision (ADR)",
         "date": "2026-09-03",
+        "owner": "Priya (Platform Team)",
+        "risk_level": "High",
         "content": (
-            "Decision: Move all internal microservices from session cookies to short-lived JWTs "
-            "(15-minute expiry) with rotating refresh tokens. "
-            "Reasoning: Mobile clients had session drop issues behind the regional load balancer. "
-            "Owner: Priya (Platform Team)."
+            "Decision: Migrate all internal microservices and customer APIs from sticky session cookies "
+            "to short-lived JWTs (15-minute expiry) paired with rotating refresh tokens stored in HTTP-only storage. "
+            "Reasoning: Mobile clients repeatedly experienced silent session drops behind the regional load balancer "
+            "whenever pods scaled horizontally. Owner: Priya (Platform Team)."
         ),
-        "summary": "All microservices migrated from session cookies to 15-min JWTs with rotating refresh tokens.",
-        "decisions": ["Adopt short-lived JWTs (15m) + rotating refresh tokens", "Deprecate session cookies"],
-        "entities": ["Platform Team", "Priya", "Auth", "JWT"],
-        "tags": ["authentication", "jwt", "architecture", "mobile"],
+        "summary": (
+            "Platform Team deprecated session cookies in favor of 15-minute JWTs with rotating "
+            "refresh tokens to eliminate mobile session drops during autoscaling."
+        ),
+        "decisions": [
+            "Adopt short-lived JWTs (15-minute expiry) with rotating refresh tokens",
+            "Deprecate server-side session cookies across all microservices",
+        ],
+        "entities": ["Platform Team", "Priya", "Auth Service", "JWT", "Mobile Clients"],
+        "tags": ["authentication", "jwt", "architecture", "mobile", "security"],
     },
     {
         "id": "DOC-003",
-        "title": "Q4 Vendor Selection Update",
+        "title": "Q4 Vendor Selection — Analytics Egress Cost Review",
         "source_type": "Email",
-        "date": "2026-11-18",
+        "date": "2026-10-14",
+        "owner": "Finance & Data Ops",
+        "risk_level": "Medium",
         "content": (
-            "We paused the legacy analytics vendor contract due to high egress fees "
-            "and approved migrating event logs to BigQuery starting January."
+            "Following Q3 billing review, we paused the legacy analytics vendor contract due to "
+            "escalating cross-region egress fees ($18,400/month) and approved migrating all product "
+            "event logs to Google BigQuery starting January 2027."
         ),
-        "summary": "Paused legacy analytics vendor due to egress fees; approved BigQuery migration for January.",
-        "decisions": ["Pause legacy analytics vendor", "Migrate event logs to BigQuery"],
-        "entities": ["BigQuery", "Analytics Vendor"],
-        "tags": ["vendor", "cost", "analytics", "migration"],
+        "summary": (
+            "Paused the legacy analytics vendor due to $18.4k/month egress fees and approved "
+            "migrating event logs to BigQuery in January."
+        ),
+        "decisions": [
+            "Pause legacy analytics vendor renewal immediately",
+            "Approve full event-log migration to BigQuery starting January",
+        ],
+        "entities": ["BigQuery", "Analytics Vendor", "Finance Ops"],
+        "tags": ["vendor", "cost", "analytics", "migration", "bigquery"],
     },
     {
         "id": "DOC-004",
-        "title": "Redis Cache Eviction & Catalog Latency Fix",
+        "title": "Redis Cache Eviction & Product Catalog Latency Fix",
         "source_type": "Technical Spec / RFC",
-        "date": "2026-10-08",
+        "date": "2026-10-22",
+        "owner": "Team Alpha",
+        "risk_level": "Medium",
         "content": (
-            "Search latency spiked during nightly catalog syncs because Redis hit maxmemory. "
-            "Team Alpha switched eviction policy to allkeys-lru and enforced a 2-hour TTL on catalog keys."
+            "Search service latency spiked to 2.4s during nightly product catalog syncs because "
+            "the shared Redis cluster hit maxmemory and triggered noeviction write failures. "
+            "Fix: Team Alpha switched Redis eviction policy to allkeys-lru, added a 2-hour TTL "
+            "on catalog keys, and isolated search cache onto a dedicated shard."
         ),
-        "summary": "Fixed Redis memory spikes during catalog syncs using allkeys-lru and a 2-hour TTL.",
-        "decisions": ["Set Redis eviction policy to allkeys-lru", "Apply 2-hour TTL on catalog keys"],
-        "entities": ["Redis", "Team Alpha", "Search Service"],
-        "tags": ["redis", "latency", "caching", "scaling"],
+        "summary": (
+            "Resolved 2.4s search latency spikes during catalog syncs by switching Redis to "
+            "allkeys-lru, enforcing a 2-hour TTL, and isolating the search cache shard."
+        ),
+        "decisions": [
+            "Set Redis eviction policy to allkeys-lru across catalog clusters",
+            "Enforce a 2-hour TTL on product catalog cache keys",
+        ],
+        "entities": ["Redis", "Team Alpha", "Search Service", "Catalog Sync"],
+        "tags": ["redis", "latency", "caching", "scaling", "search"],
     },
     {
         "id": "DOC-005",
-        "title": "Data Platform Sync - Telemetry Pipeline",
+        "title": "Data Platform Sync — Checkout & Billing Telemetry Pipeline",
         "source_type": "Meeting Transcript",
-        "date": "2026-11-26",
+        "date": "2026-11-05",
+        "owner": "Rohan (Data Team)",
+        "risk_level": "Low",
         "content": (
-            "Decision: All checkout and billing telemetry will stream directly into BigQuery by Jan 15. "
-            "Owner: Rohan (Data Team). Confirmed we must not route new pipelines through the legacy analytics vendor."
+            "Decision: All checkout and billing telemetry will stream directly into BigQuery "
+            "via Pub/Sub by January 15. Owner: Rohan (Data Team). Confirmed that no new "
+            "telemetry pipelines may route through the legacy analytics vendor."
         ),
-        "summary": "Checkout and billing telemetry will stream directly into BigQuery by Jan 15 under Rohan.",
-        "decisions": ["Stream checkout & billing telemetry directly to BigQuery by Jan 15"],
-        "entities": ["BigQuery", "Rohan", "Data Team", "Payments Service"],
-        "tags": ["analytics", "bigquery", "telemetry", "migration"],
+        "summary": (
+            "Checkout and billing telemetry will stream directly into BigQuery via Pub/Sub by "
+            "Jan 15 under Rohan; legacy analytics vendor routing is prohibited."
+        ),
+        "decisions": [
+            "Stream checkout and billing telemetry directly to BigQuery via Pub/Sub by Jan 15",
+            "Prohibit routing new telemetry streams through the legacy analytics vendor",
+        ],
+        "entities": ["BigQuery", "Rohan", "Data Team", "Payments Service", "Pub/Sub"],
+        "tags": ["analytics", "bigquery", "telemetry", "migration", "payments"],
     },
     {
         "id": "DOC-006",
-        "title": "Security Audit - API Rate Limiting Policy",
+        "title": "Security Audit — Edge Rate Limiting & JWT Verification Policy",
         "source_type": "Policy / SOP",
-        "date": "2026-12-01",
+        "date": "2026-11-19",
+        "owner": "Platform Security",
+        "risk_level": "High",
         "content": (
-            "All public-facing APIs must enforce token-bucket rate limiting (300 req/min per client) "
-            "at the API gateway and validate JWT signatures at the edge. Reviewed by Platform Team."
+            "All public-facing REST and GraphQL APIs must enforce token-bucket rate limiting "
+            "(300 requests/minute per API client) at the API Gateway and validate JWT signatures "
+            "at the edge before forwarding requests to upstream microservices."
         ),
-        "summary": "Mandated 300 req/min edge rate limiting and edge JWT validation across all public APIs.",
-        "decisions": ["Enforce 300 req/min token-bucket rate limits at gateway", "Validate JWTs at the edge"],
-        "entities": ["Platform Team", "JWT", "API Gateway"],
-        "tags": ["security", "jwt", "rate-limiting", "policy"],
+        "summary": (
+            "Mandated 300 req/min edge token-bucket rate limiting and edge JWT signature "
+            "validation across all public-facing APIs."
+        ),
+        "decisions": [
+            "Enforce 300 req/min token-bucket rate limits at the API Gateway",
+            "Validate JWT signatures at the edge prior to upstream routing",
+        ],
+        "entities": ["Platform Team", "JWT", "API Gateway", "Security Ops"],
+        "tags": ["security", "jwt", "rate-limiting", "policy", "gateway"],
+    },
+    {
+        "id": "DOC-007",
+        "title": "Sprint 22 Retrospective — CI/CD Canary Rollout Guardrails",
+        "source_type": "Sprint Retrospective",
+        "date": "2026-11-24",
+        "owner": "DevOps Guild",
+        "risk_level": "Medium",
+        "content": (
+            "After a Friday evening deployment caused a 12-minute billing webhook outage, "
+            "engineering agreed to enforce automated 10% canary rollouts for 15 minutes with "
+            "automatic rollback if HTTP 5xx error rates exceed 0.5%."
+        ),
+        "summary": (
+            "Adopted mandatory 10% canary rollouts with automatic rollback whenever HTTP 5xx "
+            "errors exceed 0.5% following a billing webhook outage."
+        ),
+        "decisions": [
+            "Require 10% canary rollout stage for 15 minutes on all production deploys",
+            "Trigger automatic rollback when HTTP 5xx error rate exceeds 0.5%",
+        ],
+        "entities": ["DevOps Guild", "CI/CD Pipeline", "Payments Service"],
+        "tags": ["deployment", "canary", "reliability", "504", "devops"],
+    },
+    {
+        "id": "DOC-008",
+        "title": "Enterprise Client Feedback — Onboarding Latency & SSO",
+        "source_type": "Client Feedback",
+        "date": "2026-11-29",
+        "owner": "Customer Success",
+        "risk_level": "Medium",
+        "content": (
+            "Three enterprise prospects requested SAML 2.0 SSO integration alongside our existing "
+            "JWT flow and reported that dashboard cold-start queries took 4.8 seconds before caching."
+        ),
+        "summary": (
+            "Enterprise prospects requested SAML 2.0 SSO compatibility with JWTs and flagged "
+            "4.8s cold-start dashboard latency."
+        ),
+        "decisions": ["Scope SAML 2.0 SSO federated login compatible with 15-minute JWT issuance"],
+        "entities": ["Customer Success", "Auth Service", "JWT", "Search Service"],
+        "tags": ["sso", "enterprise", "authentication", "latency", "client"],
+    },
+    {
+        "id": "DOC-009",
+        "title": "Cloud FinOps Audit — Embedding Vector Storage Optimization",
+        "source_type": "Research / Audit Report",
+        "date": "2026-12-02",
+        "owner": "AI Platform Team",
+        "risk_level": "Low",
+        "content": (
+            "Benchmarking showed that truncating Gemini embeddings from 3072 dimensions to "
+            "768 dimensions reduced vector memory footprint by 75% and sped up cosine similarity "
+            "retrieval by 3.1x with less than 0.8% recall loss."
+        ),
+        "summary": (
+            "Standardized on 768-dimensional embeddings to cut vector storage by 75% and speed "
+            "up semantic retrieval 3.1x with negligible recall drop."
+        ),
+        "decisions": ["Standardize all internal semantic search indexes on 768-d Gemini embeddings"],
+        "entities": ["AI Platform Team", "Gemini Embeddings", "Vector Index"],
+        "tags": ["ai", "embeddings", "cost", "performance", "search"],
+    },
+    {
+        "id": "DOC-010",
+        "title": "Slack Engineering Thread — Mobile Offline Sync Strategy",
+        "source_type": "Slack / Chat Thread",
+        "date": "2026-12-04",
+        "owner": "Priya (Platform Team)",
+        "risk_level": "Low",
+        "content": (
+            "Mobile engineering confirmed that rotating refresh tokens eliminated 99.4% of "
+            "unexpected logouts on flaky 4G networks. Next step: queue offline mutations locally "
+            "and replay with idempotency keys on reconnect."
+        ),
+        "summary": (
+            "Rotating refresh tokens cut mobile logouts by 99.4%; team approved idempotency-key "
+            "offline mutation replay next."
+        ),
+        "decisions": ["Use idempotency keys for all queued mobile offline write replays"],
+        "entities": ["Priya", "Platform Team", "Mobile Clients", "JWT"],
+        "tags": ["mobile", "jwt", "offline", "reliability", "architecture"],
     },
 ]
-
-ROLE_INSTRUCTIONS = {
-    "All Roles (General)": "Provide a balanced, clear organizational summary.",
-    "Engineering & Architecture": "Emphasize technical root causes, system architecture, configurations, and engineering trade-offs.",
-    "Product & Leadership": "Emphasize strategic decisions, business impact, owners, timelines, and cost implications.",
-    "Data & Analytics": "Emphasize data pipelines, storage choices, telemetry, and metrics.",
-    "Security & Operations": "Emphasize compliance, authentication policies, reliability, and incident mitigation.",
-}
-
-
-def load_memory():
+# =============================================================================
+# 4. PERSISTENCE & DOCUMENT PARSING LAYER
+# =============================================================================
+def load_memory() -> List[Dict[str, Any]]:
+    """Loads organizational memory records from disk or seeds with sample enterprise data."""
     if not os.path.exists(MEMORY_FILE):
         save_memory(SAMPLE_DATA)
-        return SAMPLE_DATA.copy()
-    with open(MEMORY_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+        return [dict(item) for item in SAMPLE_DATA]
+    try:
+        with open(MEMORY_FILE, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+            if isinstance(data, list) and data:
+                return data
+    except Exception:
+        pass
+    save_memory(SAMPLE_DATA)
+    return [dict(item) for item in SAMPLE_DATA]
 
+def save_memory(records: List[Dict[str, Any]]) -> None:
+    """Persists organizational memory records cleanly to JSON storage."""
+    with open(MEMORY_FILE, "w", encoding="utf-8") as fh:
+        json.dump(records, fh, indent=2, ensure_ascii=False)
 
-def save_memory(records):
-    with open(MEMORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(records, f, indent=2)
-
-
-def extract_text_from_upload(uploaded_file):
-    if uploaded_file.name.lower().endswith(".pdf"):
+def extract_text_from_upload(uploaded_file) -> str:
+    """Extracts plain text from uploaded .pdf, .txt, or .md files."""
+    if uploaded_file is None:
+        return ""
+    filename = uploaded_file.name.lower()
+    if filename.endswith(".pdf"):
         reader = PdfReader(uploaded_file)
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
-    return uploaded_file.read().decode("utf-8", errors="ignore")
+        pages = [page.extract_text() or "" for page in reader.pages]
+        return "\n".join(pages).strip()
+    raw_bytes = uploaded_file.read()
+    return raw_bytes.decode("utf-8", errors="ignore").strip()
 
+def clean_json_text(raw: Optional[str]) -> str:
+    """Strips optional markdown code fences from structured JSON model responses."""
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        parts = text.split("\n", 1)
+        text = parts[1] if len(parts) > 1 else text
+        text = text.rsplit("```", 1)[0].strip()
+    return text
 
-def get_embedding(client, text):
-    """Generates a 768-d semantic vector using Gemini Embeddings."""
+def format_memory_context(memory_records: List[Dict[str, Any]]) -> str:
+    """Formats memory records into a rich, citation-ready context block for Gemini."""
+    blocks = []
+    for rec in memory_records:
+        decisions = "; ".join(rec.get("decisions", [])) or "None"
+        entities = ", ".join(rec.get("entities", [])) or "None"
+        owner = rec.get("owner", "Unassigned")
+        blocks.append(
+            f"[{rec['id']}] Title: {rec['title']} | Type: {rec['source_type']} | "
+            f"Date: {rec['date']} | Owner: {owner}\n"
+            f"Decisions: {decisions}\n"
+            f"Entities: {entities}\n"
+            f"Content: {rec['content']}"
+        )
+    return "\n\n".join(blocks)
+# =============================================================================
+# 5. SEMANTIC VECTOR ENGINE & HYBRID RETRIEVAL
+# =============================================================================
+def get_embedding(client: genai.Client, text: str) -> Optional[List[float]]:
+    """Generates a 768-dimensional semantic embedding vector via Gemini Embeddings."""
     try:
         resp = client.models.embed_content(
-            model="gemini-embedding-001",
+            model=EMBEDDING_MODEL,
             contents=text[:4000],
-            config=types.EmbedContentConfig(output_dimensionality=768),
+            config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIMS),
         )
         return resp.embeddings[0].values
     except Exception:
         return None
 
-
-def cosine_similarity(v1, v2):
+def cosine_similarity(v1: List[float], v2: List[float]) -> float:
+    """Computes cosine similarity between two equal-length embedding vectors."""
+    if not v1 or not v2 or len(v1) != len(v2):
+        return 0.0
     dot = sum(a * b for a, b in zip(v1, v2))
     norm1 = math.sqrt(sum(a * a for a in v1))
     norm2 = math.sqrt(sum(b * b for b in v2))
     return dot / (norm1 * norm2) if norm1 and norm2 else 0.0
 
+def lexical_overlap_score(query: str, rec: Dict[str, Any]) -> float:
+    """Computes a lightweight lexical boost score to complement semantic similarity."""
+    q_tokens = set(re.findall(r"[a-z0-9]{3,}", query.lower()))
+    if not q_tokens:
+        return 0.0
+    haystack = " ".join(
+        [
+            rec.get("title", ""),
+            rec.get("summary", ""),
+            rec.get("content", ""),
+            " ".join(rec.get("tags", [])),
+            " ".join(rec.get("entities", [])),
+        ]
+    ).lower()
+    h_tokens = set(re.findall(r"[a-z0-9]{3,}", haystack))
+    overlap = len(q_tokens & h_tokens)
+    return min(1.0, overlap / max(len(q_tokens), 1))
 
-def semantic_retrieve(client, query, memory_records, top_k=5):
+def semantic_retrieve(
+    client: genai.Client,
+    query: str,
+    memory_records: List[Dict[str, Any]],
+    top_k: int = 5,
+) -> List[Tuple[Dict[str, Any], Optional[float]]]:
+    """Ranks organizational memory using 768-d semantic embeddings + lexical fusion."""
     query_vec = get_embedding(client, query)
     if not query_vec:
-        return [(r, None) for r in memory_records]
+        fallback = [
+            (rec, round(lexical_overlap_score(query, rec), 3))
+            for rec in memory_records
+        ]
+        fallback.sort(key=lambda item: item[1], reverse=True)
+        return fallback[:top_k]
 
-    scored = []
+    scored: List[Tuple[Dict[str, Any], float]] = []
     updated = False
     for rec in memory_records:
         if not rec.get("embedding"):
@@ -174,49 +541,42 @@ def semantic_retrieve(client, query, memory_records, top_k=5):
             if vec:
                 rec["embedding"] = vec
                 updated = True
-        score = cosine_similarity(query_vec, rec["embedding"]) if rec.get("embedding") else 0.0
-        scored.append((rec, score))
+        vec_score = cosine_similarity(query_vec, rec["embedding"]) if rec.get("embedding") else 0.0
+        lex_score = lexical_overlap_score(query, rec)
+        blended = 0.85 * vec_score + 0.15 * lex_score
+        scored.append((rec, blended))
 
     if updated:
         save_memory(memory_records)
 
-    scored.sort(key=lambda x: x[1], reverse=True)
+    scored.sort(key=lambda item: item[1], reverse=True)
     return scored[:top_k]
-
-
-def format_memory_context(memory_records):
-    blocks = []
-    for r in memory_records:
-        decisions = ", ".join(r.get("decisions", [])) or "None"
-        blocks.append(
-            f"[{r['id']}] Title: {r['title']} | Type: {r['source_type']} | Date: {r['date']}\n"
-            f"Decisions: {decisions}\nContent: {r['content']}"
-        )
-    return "\n\n".join(blocks)
-
-
-def clean_json_text(raw):
-    raw = (raw or "").strip()
-    if raw.startswith("```"):
-        raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-    return raw
-
-
-def evaluate_grounding(answer_text, memory_records, ranked):
-    """Automated AI Output Evaluation (Section 5.1): verifies citations against real memory IDs."""
-    valid_ids = {r["id"] for r in memory_records}
-    cited = sorted(set(re.findall(r"DOC-\d{3}", answer_text or "")))
-    verified = [cid for cid in cited if cid in valid_ids]
+# =============================================================================
+# 6. GENERATIVE AI ENGINES (EXTRACTION, DISCOVERY, Q&A, AUDIT, CONFLICT SCAN)
+# =============================================================================
+def evaluate_grounding(
+    answer_text: str,
+    memory_records: List[Dict[str, Any]],
+    ranked: List[Tuple[Dict[str, Any], Optional[float]]],
+) -> Dict[str, Any]:
+    """Audits every AI answer for valid source citations and hallucination risk."""
+    valid_ids = {rec["id"] for rec in memory_records}
+    cited_ids = sorted(set(re.findall(r"DOC-\d{3}", answer_text or "")))
+    verified = [cid for cid in cited_ids if cid in valid_ids]
+    invalid = [cid for cid in cited_ids if cid not in valid_ids]
     top_score = ranked[0][1] if ranked and ranked[0][1] is not None else None
 
-    if verified:
-        confidence = min(98, int(72 + (top_score or 0.6) * 26))
+    if invalid:
+        confidence = 42
+        risk = "HIGH (UNVERIFIED ID)"
+    elif verified:
+        confidence = min(99, int(74 + (top_score or 0.65) * 25))
         risk = "LOW"
     elif "not documented" in (answer_text or "").lower():
-        confidence = 92
+        confidence = 94
         risk = "LOW (SAFE ABSTENTION)"
     else:
-        confidence = 48
+        confidence = 52
         risk = "MEDIUM (NO CITATION)"
 
     return {
@@ -226,14 +586,20 @@ def evaluate_grounding(answer_text, memory_records, ranked):
         "top_similarity": f"{top_score:.2f}" if top_score is not None else "N/A",
     }
 
-
-def extract_knowledge_units(client, title, content):
+def extract_knowledge_units(
+    client: genai.Client,
+    title: str,
+    content: str,
+) -> Dict[str, Any]:
+    """Extracts structured summary, decisions, entities, tags, owner, and risk level."""
     prompt = f"""Analyze this organizational record and extract structured knowledge.
 Return ONLY valid JSON with these exact keys:
-- "summary": 1-2 sentence summary
-- "decisions": list of key decisions or resolutions made (empty list if none)
-- "entities": list of teams, people, tools, or systems mentioned
+- "summary": 1-2 sentence executive summary
+- "decisions": list of concrete decisions or resolutions made (empty list if none)
+- "entities": list of teams, people, tools, vendors, or systems mentioned
 - "tags": 3-5 short lowercase topic tags
+- "owner": team or person responsible (or "Unassigned" if not stated)
+- "risk_level": one of "Low", "Medium", "High"
 
 Title: {title}
 Content: {content}
@@ -244,30 +610,45 @@ Content: {content}
             contents=prompt,
             config={"response_mime_type": "application/json"},
         )
-        return json.loads(clean_json_text(resp.text))
+        parsed = json.loads(clean_json_text(resp.text))
+        if isinstance(parsed, dict):
+            return parsed
     except Exception:
-        return {"summary": content[:150], "decisions": [], "entities": [], "tags": []}
+        pass
+    return {
+        "summary": content[:160],
+        "decisions": [],
+        "entities": [],
+        "tags": [],
+        "owner": "Unassigned",
+        "risk_level": "Low",
+    }
 
-
-def discover_forgotten_knowledge(client, current_activity, memory_records):
+def discover_forgotten_knowledge(
+    client: genai.Client,
+    current_activity: str,
+    memory_records: List[Dict[str, Any]],
+) -> List[Dict[str, str]]:
+    """Proactively detects forgotten past solutions, conflicts, and related historical context."""
     if not memory_records:
         return []
-    ranked = semantic_retrieve(client, current_activity, memory_records, top_k=5)
-    top_records = [r for r, _ in ranked]
+    ranked = semantic_retrieve(client, current_activity, memory_records, top_k=6)
+    top_records = [rec for rec, _ in ranked]
     context = format_memory_context(top_records)
+
     prompt = f"""You are Project Echo's Forgotten Knowledge Discovery engine.
 Compare the CURRENT ACTIVITY / NEW RECORD against HISTORICAL ORGANIZATIONAL MEMORY.
 
-Find up to 3 important connections:
-1. "Forgotten Solution": An older record solved a similar problem or has a useful lesson.
-2. "Conflict": The current activity contradicts or updates an earlier organizational decision.
-3. "Related Context": Historical reasoning or decisions that the team should know right now.
+Find up to 4 high-value connections:
+1. "Forgotten Solution": An older record solved a similar technical/business issue or contains a reusable lesson.
+2. "Conflict": The current activity contradicts, reverses, or risks violating an earlier organizational decision or policy.
+3. "Related Context": Crucial historical reasoning, owner context, or dependency the team should know immediately.
 
-Return ONLY a JSON array of objects. Each object must have:
+Return ONLY a JSON array of objects. Each object MUST have:
 - "type": one of "Forgotten Solution", "Conflict", "Related Context"
 - "source_id": exact record ID (e.g., "DOC-001")
 - "source_title": exact title of that record
-- "why_it_matters": 1-2 clear sentences explaining the connection or conflict and the takeaway.
+- "why_it_matters": 1-2 concrete sentences explaining the connection or conflict and the recommended action.
 
 If nothing is relevant, return [].
 
@@ -285,27 +666,70 @@ If nothing is relevant, return [].
         )
         data = json.loads(clean_json_text(resp.text))
         return data if isinstance(data, list) else []
-    except Exception as e:
-        st.error(f"Scan error: {e}")
+    except Exception as exc:
+        st.error(f"Scan error: {exc}")
         return []
 
+def audit_global_conflicts(
+    client: genai.Client,
+    memory_records: List[Dict[str, Any]],
+) -> List[Dict[str, str]]:
+    """Scans the entire memory bank to surface contradictions, overlaps, or evolving decisions."""
+    if len(memory_records) < 2:
+        return []
+    context = format_memory_context(memory_records[-15:])
+    prompt = f"""You are Project Echo's Organizational Memory Evolution & Conflict Auditor.
+Review the records below and identify up to 4 cross-document relationships:
+- "Evolution": A newer record builds on, refines, or validates an earlier decision.
+- "Conflict": Two records contradict each other or represent tension between teams.
+- "Recurring Theme": Multiple teams facing or solving related systemic issues.
 
-def ask_echo(client, question, memory_records, chat_history, role="All Roles (General)"):
+Return ONLY a JSON array of objects with exact keys:
+- "category": one of "Evolution", "Conflict", "Recurring Theme"
+- "records": list of involved record IDs (e.g., ["DOC-002", "DOC-006"])
+- "headline": short 5-8 word title
+- "insight": 1-2 sentences explaining the cross-document pattern.
+
+=== ORGANIZATIONAL MEMORY ===
+{context}
+"""
+    try:
+        resp = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+            config={"response_mime_type": "application/json"},
+        )
+        data = json.loads(clean_json_text(resp.text))
+        return data if isinstance(data, list) else []
+    except Exception as exc:
+        st.error(f"Global audit error: {exc}")
+        return []
+
+def ask_echo(
+    client: genai.Client,
+    question: str,
+    memory_records: List[Dict[str, Any]],
+    chat_history: List[Dict[str, Any]],
+    role: str = "All Roles (General)",
+) -> Tuple[str, List[Tuple[Dict[str, Any], Optional[float]]], Dict[str, Any]]:
+    """Answers natural-language queries with semantic retrieval, role tuning, and grounding audit."""
     ranked = semantic_retrieve(client, question, memory_records, top_k=5)
-    top_records = [r for r, _ in ranked]
+    top_records = [rec for rec, _ in ranked]
     knowledge_context = format_memory_context(top_records)
     recent_chat = "\n".join(
         f"{m['role'].upper()}: {m['content']}" for m in chat_history[-6:]
     )
-    role_guide = ROLE_INSTRUCTIONS.get(role, ROLE_INSTRUCTIONS["All Roles (General)"])
+    role_meta = ROLE_PROFILES.get(role, ROLE_PROFILES["All Roles (General)"])
+
     prompt = f"""You are Project Echo, an AI Organizational Memory System.
-User Role Focus: {role} — {role_guide}
+Active Role Perspective: {role}
+Role Instruction: {role_meta['instruction']}
 
 Answer the user's question using ONLY the retrieved organizational memory records below.
-Rules:
-1. Cite specific record IDs and titles (e.g., [DOC-001: Payments Service Post-Mortem]) for every claim.
-2. If the answer is not in the records, say clearly that it is not documented in organizational memory—do not invent facts.
-3. Explain historical context and reasoning behind decisions when relevant.
+Strict Grounding Rules:
+1. Cite specific record IDs and titles (e.g., [DOC-001: Payments Service Post-Mortem]) for EVERY claim.
+2. If the answer is not present in the records, explicitly state that it is not documented in organizational memory — never fabricate facts.
+3. Highlight the reasoning behind decisions, owners, and historical evolution when relevant.
 
 === RETRIEVED ORGANIZATIONAL MEMORY ===
 {knowledge_context}
@@ -320,54 +744,228 @@ Rules:
         model=MODEL_NAME,
         contents=prompt,
     )
-    audit = evaluate_grounding(response.text, memory_records, ranked)
-    return response.text, ranked, audit
+    answer_text = response.text or "No response generated."
+    audit = evaluate_grounding(answer_text, memory_records, ranked)
+    return answer_text, ranked, audit
+# =============================================================================
+# 7. KNOWLEDGE GAP ANALYZER & EXPORT BUILDERS
+# =============================================================================
+def analyze_knowledge_gaps(memory_records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Detects organizational documentation gaps, single-source risks, and unassigned decisions."""
+    present_types = {r.get("source_type", "Other") for r in memory_records}
+    missing_types = [s for s in SOURCE_TYPES if s not in present_types]
+    unassigned = [r["id"] for r in memory_records if not r.get("owner") or r.get("owner") == "Unassigned"]
+    no_decisions = [r["id"] for r in memory_records if not r.get("decisions")]
+    entity_freq = Counter(e for r in memory_records for e in r.get("entities", []))
+    bus_factor_entities = [ent for ent, cnt in entity_freq.items() if cnt == 1][:6]
 
+    coverage_pct = int(round((len(present_types) / max(len(SOURCE_TYPES), 1)) * 100))
+    return {
+        "coverage_pct": coverage_pct,
+        "missing_types": missing_types[:6],
+        "unassigned_records": unassigned,
+        "no_decision_records": no_decisions,
+        "single_mention_entities": bus_factor_entities,
+    }
 
-def build_decision_brief_markdown(memory_records):
-    lines = ["# Project Echo — Organizational Decision Brief", f"_Generated {datetime.now().strftime('%Y-%m-%d %H:%M')}_\n"]
-    for rec in memory_records:
-        lines.append(f"## [{rec['id']}] {rec['title']} ({rec['source_type']} • {rec['date']})")
+def build_decision_brief_markdown(memory_records: List[Dict[str, Any]]) -> str:
+    """Exports a clean Markdown Executive Decision Brief from organizational memory."""
+    lines = [
+        "# Project Echo — Organizational Decision & Memory Brief",
+        f"_Generated on {datetime.now().strftime('%Y-%m-%d %H:%M')}_",
+        "",
+        f"- **Total Memory Records:** {len(memory_records)}",
+        f"- **Total Decisions Captured:** {sum(len(r.get('decisions', [])) for r in memory_records)}",
+        f"- **Connected Entities:** {len({e for r in memory_records for e in r.get('entities', [])})}",
+        "",
+    ]
+    for rec in sorted(memory_records, key=lambda r: r.get("date", ""), reverse=True):
+        lines.append(f"## [{rec['id']}] {rec['title']}")
+        lines.append(
+            f"**Type:** {rec.get('source_type', 'N/A')}  |  "
+            f"**Date:** {rec.get('date', 'N/A')}  |  "
+            f"**Owner:** {rec.get('owner', 'Unassigned')}"
+        )
         if rec.get("summary"):
-            lines.append(f"**Summary:** {rec['summary']}")
+            lines.append(f"\n**Summary:** {rec['summary']}")
         if rec.get("decisions"):
-            lines.append("**Decisions:**")
-            for d in rec["decisions"]:
-                lines.append(f"- {d}")
+            lines.append("\n**Key Decisions:**")
+            for dec in rec["decisions"]:
+                lines.append(f"- {dec}")
         if rec.get("entities"):
-            lines.append(f"**Entities:** {', '.join(rec['entities'])}")
+            lines.append(f"\n**Entities:** {', '.join(rec['entities'])}")
+        if rec.get("tags"):
+            lines.append(f"**Tags:** {', '.join('#' + t for t in rec['tags'])}")
         lines.append("")
     return "\n".join(lines)
 
+def build_decisions_csv(memory_records: List[Dict[str, Any]]) -> str:
+    """Exports all extracted organizational decisions as a downloadable CSV."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Record ID", "Date", "Source Type", "Owner", "Risk", "Title", "Decision"])
+    for rec in memory_records:
+        for dec in rec.get("decisions", []):
+            writer.writerow([
+                rec.get("id", ""),
+                rec.get("date", ""),
+                rec.get("source_type", ""),
+                rec.get("owner", "Unassigned"),
+                rec.get("risk_level", "Low"),
+                rec.get("title", ""),
+                dec,
+            ])
+    return buf.getvalue()
 
-def render_echo_alerts(alerts):
+def build_clean_json_export(memory_records: List[Dict[str, Any]]) -> str:
+    """Exports memory records without large raw embedding arrays for clean sharing."""
+    stripped = [
+        {k: v for k, v in rec.items() if k != "embedding"}
+        for rec in memory_records
+    ]
+    return json.dumps(stripped, indent=2, ensure_ascii=False)
+# =============================================================================
+# 8. FUTURISTIC INTERACTIVE VISUALIZATION COMPONENTS
+# =============================================================================
+def render_neural_constellation_banner(memory_records: List[Dict[str, Any]]) -> None:
+    """Renders a sleek, ultra-smooth interactive 60fps neural mesh header strip."""
+    total_nodes = len(memory_records) + len({e for r in memory_records for e in r.get("entities", [])})
+    html = f"""
+    <html>
+      <head>
+        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+        <style>
+          * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+          body {{ background: transparent; overflow: hidden; font-family: 'Inter', sans-serif; }}
+          .hud-strip {{ position: relative; width: 100%; height: 78px; border-radius: 16px; background: linear-gradient(90deg, rgba(4, 12, 24, 0.94), rgba(6, 18, 34, 0.90), rgba(14, 8, 28, 0.92)); border: 1px solid rgba(0, 229, 255, 0.30); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(165, 243, 252, 0.16); overflow: hidden; }}
+          canvas {{ position: absolute; inset: 0; width: 100%; height: 100%; }}
+          .overlay {{ position: relative; z-index: 2; height: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; }}
+          .left-status {{ display: flex; align-items: center; gap: 10px; }}
+          .dot {{ width: 9px; height: 9px; border-radius: 50%; background: #00E5FF; box-shadow: 0 0 14px #00E5FF; animation: blink 2s ease-in-out infinite; }}
+          @keyframes blink {{ 0%, 100% {{ opacity: 1; transform: scale(1); }}
+            50% {{ opacity: 0.45; transform: scale(1.35); }}
+          }}
+          .status-txt {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #A5F3FC; }}
+          .metrics {{ display: flex; gap: 12px; }}
+          .pill {{ font-size: 11px; font-weight: 600; color: #E0F2FE; background: rgba(0, 229, 255, 0.10); border: 1px solid rgba(0, 229, 255, 0.30); padding: 5px 12px; border-radius: 999px; backdrop-filter: blur(8px); }}
+          .pill-mag {{ color: #F5D0FE; background: rgba(232, 121, 249, 0.12); border-color: rgba(232, 121, 249, 0.34); }}
+        </style>
+      </head>
+      <body>
+        <div class="hud-strip">
+          <canvas id="mesh"></canvas>
+          <div class="overlay">
+            <div class="left-status">
+              <div class="dot"></div>
+              <div class="status-txt">Neural Memory Mesh Online • {total_nodes} Active Synapses</div>
+            </div>
+            <div class="metrics">
+              <div class="pill">Model: {MODEL_NAME}</div>
+              <div class="pill">Embeddings: 768-d Vector</div>
+              <div class="pill pill-mag">Echo Radar: Armed</div>
+            </div>
+          </div>
+        </div>
+
+        <script>
+          const canvas = document.getElementById('mesh');
+          const ctx = canvas.getContext('2d');
+          let w = 0, h = 0;
+
+          function resize() {{
+            const dpr = window.devicePixelRatio || 1;
+            w = canvas.clientWidth;
+            h = canvas.clientHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }}
+          resize();
+          window.addEventListener('resize', resize);
+
+          const pts = [];
+          const colors = ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8'];
+          for (let i = 0; i < 34; i++) {{
+            pts.push({{
+              x: Math.random() * 1100,
+              y: Math.random() * 78,
+              vx: (Math.random() - 0.5) * 0.45,
+              vy: (Math.random() - 0.5) * 0.25,
+              r: 1.5 + Math.random() * 1.8,
+              c: colors[i % colors.length]
+            }});
+          }}
+
+          function frame() {{
+            ctx.clearRect(0, 0, w, h);
+            for (let i = 0; i < pts.length; i++) {{
+              const p = pts[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              if (p.x < 0 || p.x > w) p.vx *= -1;
+              if (p.y < 6 || p.y > h - 6) p.vy *= -1;
+
+              for (let j = i + 1; j < pts.length; j++) {{
+                const q = pts[j];
+                const dx = p.x - q.x;
+                const dy = p.y - q.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 110) {{
+                  const alpha = (1 - dist / 110) * 0.28;
+                  ctx.beginPath();
+                  ctx.moveTo(p.x, p.y);
+                  ctx.lineTo(q.x, q.y);
+                  ctx.strokeStyle = 'rgba(0, 229, 255, ' + alpha.toFixed(3) + ')';
+                  ctx.lineWidth = 0.9;
+                  ctx.stroke();
+                }}
+              }}
+
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fillStyle = p.c;
+              ctx.fill();
+            }}
+            requestAnimationFrame(frame);
+          }}
+          frame();
+        </script>
+      </body>
+    </html>
+    """
+    components.html(html, height=88)
+
+def render_echo_alerts(alerts: List[Dict[str, str]]) -> None:
+    """Renders stylized holographic alert cards for forgotten solutions, conflicts, and context."""
     for alert in alerts:
         kind = alert.get("type", "Related Context")
         src_id = alert.get("source_id", "")
         src_title = alert.get("source_title", "")
         why = alert.get("why_it_matters", "")
         if kind == "Conflict":
-            cls, label = "alert-conflict", "CONFLICT DETECTED"
+            cls, icon, label = "alert-conflict", SVG_ICONS["alert"], "CONFLICT DETECTED"
         elif kind == "Forgotten Solution":
-            cls, label = "alert-solution", "FORGOTTEN SOLUTION"
+            cls, icon, label = "alert-solution", SVG_ICONS["spark"], "FORGOTTEN SOLUTION"
         else:
-            cls, label = "alert-context", "RELATED CONTEXT"
+            cls, icon, label = "alert-context", SVG_ICONS["radar"], "RELATED CONTEXT"
 
         st.markdown(f"""
         <div class="echo-alert {cls}">
           <div class="echo-alert-top">
-            <span class="echo-alert-pill">{SVG_RADAR} {label}</span>
+            <span class="echo-alert-pill">{icon} {label}</span>
             <span class="echo-alert-src">[{src_id}] {src_title}</span>
           </div>
           <div class="echo-alert-body">{why}</div>
         </div>
         """, unsafe_allow_html=True)
 
-
-def render_analytics_charts(memory_records):
+def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
+    """Renders a 4-chart interactive Chart.js analytics dashboard with volumetric styling."""
     source_counts = Counter(r.get("source_type", "Other") for r in memory_records)
-    entity_counts = Counter(e for r in memory_records for e in r.get("entities", [])).most_common(7)
+    entity_counts = Counter(e for r in memory_records for e in r.get("entities", [])).most_common(8)
+    tag_counts = Counter(t for r in memory_records for t in r.get("tags", [])).most_common(6)
     date_counts = Counter(r.get("date", "Unknown")[:7] for r in memory_records)
+
     sorted_months = sorted(date_counts.keys())
     month_docs = [date_counts[m] for m in sorted_months]
     month_decisions = [
@@ -377,8 +975,10 @@ def render_analytics_charts(memory_records):
 
     src_labels = list(source_counts.keys())
     src_vals = list(source_counts.values())
-    ent_labels = [e[0] for e in entity_counts] or ["No entities yet"]
+    ent_labels = [e[0] for e in entity_counts] or ["No entities"]
     ent_vals = [e[1] for e in entity_counts] or [0]
+    tag_labels = [f"#{t[0]}" for t in tag_counts] or ["#general"]
+    tag_vals = [t[1] for t in tag_counts] or [0]
 
     html = f"""
     <html>
@@ -388,35 +988,12 @@ def render_analytics_charts(memory_records):
         <style>
           * {{ box-sizing: border-box; font-family: 'Inter', sans-serif; }}
           body {{ margin: 0; background: transparent; color: #F0F9FF; }}
-          .grid-2 {{
-            display: grid;
-            grid-template-columns: 1fr 1.35fr;
-            gap: 16px;
-            margin-bottom: 16px;
-          }}
-          .card {{
-            background: linear-gradient(155deg, rgba(8, 17, 32, 0.92), rgba(3, 7, 15, 0.96));
-            border: 1px solid rgba(0, 229, 255, 0.26);
-            border-radius: 18px;
-            padding: 18px 22px;
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(103, 232, 249, 0.12);
-            transition: border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-          }}
-          .card:hover {{
-            border-color: rgba(0, 229, 255, 0.62);
-            transform: translateY(-2px);
-          }}
-          .card-title {{
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: #22D3EE;
-            margin: 0 0 12px 0;
-          }}
+          .grid-2 {{ display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; margin-bottom: 16px; }}
+          .grid-2-rev {{ display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }}
+          .card {{ background: linear-gradient(155deg, rgba(8, 17, 32, 0.92), rgba(3, 7, 15, 0.96)); border: 1px solid rgba(0, 229, 255, 0.26); border-radius: 18px; padding: 18px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(103, 232, 249, 0.14); transition: border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }}
+          .card:hover {{ border-color: rgba(0, 229, 255, 0.62); transform: translateY(-2px); }}
+          .card-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: #22D3EE; margin: 0 0 12px 0; }}
           .chart-box {{ position: relative; height: 240px; }}
-          .chart-box-wide {{ position: relative; height: 225px; }}
         </style>
       </head>
       <body>
@@ -430,9 +1007,15 @@ def render_analytics_charts(memory_records):
             <div class="chart-box"><canvas id="entityChart"></canvas></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-title">◈ Memory Growth & Decision Velocity</div>
-          <div class="chart-box-wide"><canvas id="timelineChart"></canvas></div>
+        <div class="grid-2-rev">
+          <div class="card">
+            <div class="card-title">◈ Memory Growth & Decision Velocity</div>
+            <div class="chart-box"><canvas id="timelineChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">◈ Topic Cluster Radar</div>
+            <div class="chart-box"><canvas id="polarChart"></canvas></div>
+          </div>
         </div>
 
         <script>
@@ -446,7 +1029,7 @@ def render_analytics_charts(memory_records):
               labels: {json.dumps(src_labels)},
               datasets: [{{
                 data: {json.dumps(src_vals)},
-                backgroundColor: ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8', '#818CF8', '#2DD4BF', '#F472B6'],
+                backgroundColor: ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8', '#818CF8', '#2DD4BF', '#F472B6', '#60A5FA'],
                 borderColor: '#030712',
                 borderWidth: 3,
                 hoverOffset: 10
@@ -457,7 +1040,7 @@ def render_analytics_charts(memory_records):
               maintainAspectRatio: false,
               cutout: '66%',
               plugins: {{
-                legend: {{ position: 'bottom', labels: {{ padding: 14, usePointStyle: true }} }}
+                legend: {{ position: 'bottom', labels: {{ padding: 12, usePointStyle: true, font: {{ size: 11 }} }} }}
               }}
             }}
           }});
@@ -488,11 +1071,11 @@ def render_analytics_charts(memory_records):
           }});
 
           const ctx = document.getElementById('timelineChart').getContext('2d');
-          const grad1 = ctx.createLinearGradient(0, 0, 0, 220);
+          const grad1 = ctx.createLinearGradient(0, 0, 0, 240);
           grad1.addColorStop(0, 'rgba(0, 229, 255, 0.45)');
           grad1.addColorStop(1, 'rgba(0, 229, 255, 0.01)');
 
-          const grad2 = ctx.createLinearGradient(0, 0, 0, 220);
+          const grad2 = ctx.createLinearGradient(0, 0, 0, 240);
           grad2.addColorStop(0, 'rgba(232, 121, 249, 0.38)');
           grad2.addColorStop(1, 'rgba(232, 121, 249, 0.01)');
 
@@ -533,17 +1116,56 @@ def render_analytics_charts(memory_records):
               }}
             }}
           }});
+
+          new Chart(document.getElementById('polarChart'), {{
+            type: 'polarArea',
+            data: {{
+              labels: {json.dumps(tag_labels)},
+              datasets: [{{
+                data: {json.dumps(tag_vals)},
+                backgroundColor: [
+                  'rgba(0, 229, 255, 0.55)',
+                  'rgba(59, 130, 246, 0.55)',
+                  'rgba(232, 121, 249, 0.55)',
+                  'rgba(56, 189, 248, 0.55)',
+                  'rgba(45, 212, 191, 0.55)',
+                  'rgba(129, 140, 248, 0.55)'
+                ],
+                borderColor: '#030712',
+                borderWidth: 2
+              }}]
+            }},
+            options: {{
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {{
+                r: {{
+                  grid: {{ color: 'rgba(56, 189, 248, 0.14)' }},
+                  ticks: {{ display: false }}
+                }}
+              }},
+              plugins: {{
+                legend: {{ position: 'bottom', labels: {{ padding: 10, usePointStyle: true, font: {{ size: 11 }} }} }}
+              }}
+            }}
+          }});
         </script>
       </body>
     </html>
     """
-    components.html(html, height=595)
+    components.html(html, height=625)
 
-
-def render_knowledge_graph(memory_records):
+def render_knowledge_graph(
+    memory_records: List[Dict[str, Any]],
+    mode: str = "Full Graph (Docs + Entities + Tags)",
+) -> None:
+    """Renders an interactive, glowing vis-network knowledge graph with mode filters."""
     nodes = []
     edges = []
     seen_nodes = set()
+
+    include_entities = mode in ("Full Graph (Docs + Entities + Tags)", "Documents + Entities Only")
+    include_tags = mode in ("Full Graph (Docs + Entities + Tags)", "Documents + Tags Only")
 
     for rec in memory_records:
         doc_id = rec["id"]
@@ -551,39 +1173,41 @@ def render_knowledge_graph(memory_records):
             nodes.append({
                 "id": doc_id,
                 "label": f"{doc_id}\n{rec['title'][:22]}",
-                "title": f"{rec['title']} ({rec['source_type']})",
+                "title": f"{rec['title']} | {rec['source_type']} ({rec['date']})",
                 "color": {"background": "#0284C7", "border": "#38BDF8"},
                 "shape": "box",
                 "font": {"color": "#ffffff", "face": "Space Grotesk, sans-serif"},
             })
             seen_nodes.add(doc_id)
 
-        for ent in rec.get("entities", []):
-            ent_id = f"ent:{ent}"
-            if ent_id not in seen_nodes:
-                nodes.append({
-                    "id": ent_id,
-                    "label": ent,
-                    "color": {"background": "#00E5FF", "border": "#CFFAFE"},
-                    "shape": "ellipse",
-                    "font": {"color": "#020408", "face": "Inter, sans-serif", "bold": True},
-                })
-                seen_nodes.add(ent_id)
-            edges.append({"from": doc_id, "to": ent_id, "label": "mentions"})
+        if include_entities:
+            for ent in rec.get("entities", []):
+                ent_id = f"ent:{ent}"
+                if ent_id not in seen_nodes:
+                    nodes.append({
+                        "id": ent_id,
+                        "label": ent,
+                        "color": {"background": "#00E5FF", "border": "#CFFAFE"},
+                        "shape": "ellipse",
+                        "font": {"color": "#020408", "face": "Inter, sans-serif", "bold": True},
+                    })
+                    seen_nodes.add(ent_id)
+                edges.append({"from": doc_id, "to": ent_id, "label": "mentions"})
 
-        for tag in rec.get("tags", []):
-            tag_id = f"tag:{tag}"
-            if tag_id not in seen_nodes:
-                nodes.append({
-                    "id": tag_id,
-                    "label": f"#{tag}",
-                    "color": {"background": "#E879F9", "border": "#FAE8FF"},
-                    "shape": "dot",
-                    "size": 12,
-                    "font": {"color": "#F0F9FF", "face": "Inter, sans-serif"},
-                })
-                seen_nodes.add(tag_id)
-            edges.append({"from": doc_id, "to": tag_id, "dashes": True})
+        if include_tags:
+            for tag in rec.get("tags", []):
+                tag_id = f"tag:{tag}"
+                if tag_id not in seen_nodes:
+                    nodes.append({
+                        "id": tag_id,
+                        "label": f"#{tag}",
+                        "color": {"background": "#E879F9", "border": "#FAE8FF"},
+                        "shape": "dot",
+                        "size": 12,
+                        "font": {"color": "#F0F9FF", "face": "Inter, sans-serif"},
+                    })
+                    seen_nodes.add(tag_id)
+                edges.append({"from": doc_id, "to": tag_id, "dashes": True})
 
     html = f"""
     <html>
@@ -593,13 +1217,14 @@ def render_knowledge_graph(memory_records):
           body {{ margin: 0; background: transparent; }}
           #graph {{
             width: 100%;
-            height: 520px;
+            height: 540px;
             background:
-              radial-gradient(circle at 50% 25%, rgba(0, 229, 255, 0.10) 0%, transparent 55%),
+              radial-gradient(circle at 50% 22%, rgba(0, 229, 255, 0.12) 0%, transparent 55%),
+              radial-gradient(circle at 80% 80%, rgba(232, 121, 249, 0.08) 0%, transparent 45%),
               linear-gradient(180deg, #050B16 0%, #020408 100%);
-            border: 1px solid rgba(0, 229, 255, 0.32);
+            border: 1px solid rgba(0, 229, 255, 0.34);
             border-radius: 18px;
-            box-shadow: inset 0 0 50px rgba(0, 229, 255, 0.08);
+            box-shadow: inset 0 0 60px rgba(0, 229, 255, 0.09);
           }}
         </style>
       </head>
@@ -613,9 +1238,9 @@ def render_knowledge_graph(memory_records):
           const options = {{
             physics: {{
               stabilization: true,
-              barnesHut: {{ springLength: 140, damping: 0.25 }}
+              barnesHut: {{ springLength: 145, damping: 0.24 }}
             }},
-            interaction: {{ hover: true }},
+            interaction: {{ hover: true, navigationButtons: true }},
             edges: {{
               color: {{ color: "rgba(56, 189, 248, 0.36)", highlight: "#00E5FF" }},
               font: {{ size: 10, color: "#94A3B8" }},
@@ -627,565 +1252,496 @@ def render_knowledge_graph(memory_records):
       </body>
     </html>
     """
-    components.html(html, height=540)
+    components.html(html, height=560)
 
+def render_connection_matrix(memory_records: List[Dict[str, Any]]) -> None:
+    """Renders an interactive HTML heatmap showing shared entity/tag strength across documents."""
+    recs = memory_records[:8]
+    if len(recs) < 2:
+        st.info("Add at least 2 records to view the cross-document connection matrix.")
+        return
 
-# --- Page Setup: Volumetric Futuristic Cyber-HUD Theme ---
-st.set_page_config(
-    page_title="Project Echo",
-    page_icon="◈",
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
+    header_cells = "".join(f"<th>{r['id']}</th>" for r in recs)
+    body_rows = []
+    for r1 in recs:
+        set1 = set(r1.get("entities", [])) | set(r1.get("tags", []))
+        cells = [f"<td class='row-head'>{r1['id']}</td>"]
+        for r2 in recs:
+            if r1["id"] == r2["id"]:
+                cells.append("<td class='diag'>—</td>")
+            else:
+                set2 = set(r2.get("entities", [])) | set(r2.get("tags", []))
+                shared = sorted(set1 & set2)
+                score = len(shared)
+                alpha = min(0.78, 0.08 + score * 0.22) if score else 0.03
+                bg = f"rgba(0, 229, 255, {alpha:.2f})" if score else "rgba(255,255,255,0.02)"
+                tip = ", ".join(shared) if shared else "No shared links"
+                cells.append(f"<td title='{tip}' style='background:{bg};'>{score}</td>")
+        body_rows.append("<tr>" + "".join(cells) + "</tr>")
 
-st.markdown("""
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+    html = f"""
+    <html>
+      <head>
+        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+        <style>
+          body {{ margin: 0; background: transparent; font-family: 'Inter', sans-serif; color: #E2E8F0; }}
+          .mat-card {{ background: linear-gradient(155deg, rgba(8, 17, 32, 0.92), rgba(3, 7, 15, 0.96)); border: 1px solid rgba(0, 229, 255, 0.26); border-radius: 16px; padding: 16px 20px; }}
+          .mat-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #22D3EE; margin-bottom: 12px; }}
+          table {{ width: 100%; border-collapse: separate; border-spacing: 4px; text-align: center; }}
+          th {{ font-size: 11px; color: #67E8F9; padding: 6px; font-weight: 700; }}
+          td {{ padding: 8px 6px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #FFFFFF; border: 1px solid rgba(0, 229, 255, 0.10); }}
+          .row-head {{ color: #67E8F9; background: transparent; border: none; text-align: left; font-size: 11px; }}
+          .diag {{ color: #475569; background: rgba(255,255,255,0.02); }}
+        </style>
+      </head>
+      <body>
+        <div class="mat-card">
+          <div class="mat-title">◈ Cross-Document Semantic Overlap Matrix (Hover Cells for Shared Links)</div>
+          <table>
+            <thead><tr><th></th>{header_cells}</tr></thead>
+            <tbody>{"".join(body_rows)}</tbody>
+          </table>
+        </div>
+      </body>
+    </html>
+    """
+    components.html(html, height=min(420, 120 + len(recs) * 38))
+# =============================================================================
+# 9. MASTER FUTURISTIC VOLUMETRIC CSS ENGINE
+# =============================================================================
+def inject_futuristic_css() -> None:
+    """Injects the volumetric cyber-HUD stylesheet with spring motion & holographic lighting."""
+    st.markdown("""
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+      html, body, [class*="css"] { font-family: 'Inter', sans-serif !important; }
+      /* GPU-Accelerated Futuristic Keyframes */
+      @keyframes springReveal {
+        0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); filter: blur(4px); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+      }
+      @keyframes holoSweep {
+        0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+        25%  { opacity: 0.62; }
+        55%  { opacity: 0.25; }
+        100% { transform: translateX(260%) skewX(-24deg); opacity: 0; }
+      }
+      @keyframes textFlow {
+        0%   { background-position: 0% 50%; }
+        50%  { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+      @keyframes volumetricGlow {
+        0%, 100% { border-color: rgba(0, 229, 255, 0.34); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.86), 0 0 34px rgba(0, 229, 255, 0.16), inset 0 1px 0 rgba(165, 243, 252, 0.24); }
+        50% { border-color: rgba(232, 121, 249, 0.60); box-shadow: 0 28px 80px rgba(0, 0, 0, 0.90), 0 0 54px rgba(59, 130, 246, 0.28), inset 0 1px 0 rgba(245, 208, 254, 0.26); }
+      }
+      /* Pitch-Black Canvas + Dual Volumetric Spotlights + Subtle Cyber Grid */
+      .stApp { background-color: #020408; background-image: radial-gradient(ellipse 65% 38% at 50% -8%, rgba(0, 229, 255, 0.24) 0%, transparent 66%), radial-gradient(circle at 8% 18%, rgba(59, 130, 246, 0.16) 0%, transparent 36%), radial-gradient(circle at 92% 14%, rgba(232, 121, 249, 0.14) 0%, transparent 36%), linear-gradient(rgba(0, 229, 255, 0.032) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, 0.032) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px; color: #F0F9FF; }
+      [data-testid="stSidebar"] { background: linear-gradient(180deg, #040812 0%, #020408 100%); border-right: 1px solid rgba(0, 229, 255, 0.25); }
+      .block-container { padding-top: 1.1rem; padding-bottom: 3.2rem; max-width: 1160px; margin: 0 auto; }
+      /* Custom Glowing Scrollbar */
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: #020408; }
+      ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #00E5FF, #3B82F6); border-radius: 999px; }
+      /* Volumetric Holographic Hero */
+      .echo-hero { position: relative; overflow: hidden; text-align: center; padding: 1.55rem 2rem; border-radius: 24px; background: linear-gradient(145deg, rgba(0, 229, 255, 0.13), rgba(4, 9, 18, 0.94) 50%, rgba(232, 121, 249, 0.11)); border: 1px solid rgba(0, 229, 255, 0.36); animation: springReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) both, volumetricGlow 8s ease-in-out infinite; margin-bottom: 0.9rem; }
+      .echo-hero::after { content: ""; position: absolute; top: 0; left: 0; width: 34%; height: 100%; background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.24), transparent); animation: holoSweep 7s cubic-bezier(0.4, 0, 0.2, 1) infinite; pointer-events: none; }
+      .hero-brand { display: inline-flex; align-items: center; gap: 12px; justify-content: center; }
+      .echo-title { font-family: 'Space Grotesk', sans-serif !important; font-size: 2.7rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; background: linear-gradient(90deg, #FFFFFF 0%, #67E8F9 35%, #3B82F6 68%, #E879F9 100%); background-size: 220% auto; animation: textFlow 8s ease infinite; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+      .echo-subtitle { color: #94A3B8; font-size: 0.96rem; margin: 0.4rem auto 0 auto; max-width: 680px; }
+      /* Magnetic Focus Glow on Inputs */
+      input, textarea, [data-baseweb="select"] > div { transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important; }
+      input:focus, textarea:focus { box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.78), 0 0 28px rgba(0, 229, 255, 0.28) !important; }
+      /* 4-Card KPI Strip */
+      .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin: 1rem 0 1.25rem 0; }
+      .kpi-card { background: linear-gradient(160deg, rgba(9, 18, 34, 0.92), rgba(4, 8, 16, 0.96)); border: 1px solid rgba(0, 229, 255, 0.18); border-radius: 16px; padding: 0.95rem 1.1rem; text-align: center; opacity: 0; animation: springReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease, box-shadow 0.45s ease; }
+      .kpi-card:nth-child(1) { animation-delay: 0.06s; }
+      .kpi-card:nth-child(2) { animation-delay: 0.14s; }
+      .kpi-card:nth-child(3) { animation-delay: 0.22s; }
+      .kpi-card:nth-child(4) { animation-delay: 0.30s; }
+      .kpi-card:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: rgba(0, 229, 255, 0.72); box-shadow: 0 16px 38px rgba(0, 229, 255, 0.24); }
+      .kpi-top-c { border-top: 2.5px solid #00E5FF; }
+      .kpi-top-b { border-top: 2.5px solid #3B82F6; }
+      .kpi-top-m { border-top: 2.5px solid #E879F9; }
+      .kpi-top-s { border-top: 2.5px solid #38BDF8; }
+      .kpi-head { display: inline-flex; align-items: center; gap: 6px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #94A3B8; }
+      .kpi-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.85rem; font-weight: 700; margin-top: 0.25rem; color: #FFFFFF; text-shadow: 0 0 20px rgba(0, 229, 255, 0.32); }
+      /* Grounding Audit Bar */
+      .audit-bar { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid rgba(0, 229, 255, 0.16); }
+      .audit-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 999px; background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.36); color: #A5F3FC; }
+      .audit-chip-mag { background: rgba(232, 121, 249, 0.12); border: 1px solid rgba(232, 121, 249, 0.38); color: #F5D0FE; }
+      /* Centered Glass Pill Tabs */
+      .stTabs [data-baseweb="tab-list"] { justify-content: center; flex-wrap: wrap; gap: 0.42rem; background: rgba(6, 12, 22, 0.95); padding: 0.44rem; border-radius: 15px; border: 1px solid rgba(0, 229, 255, 0.26); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58); margin-bottom: 1.15rem; }
+      .stTabs [data-baseweb="tab"] {
+        border-radius: 11px;
+        padding: 0.5rem 1rem;
+        color: #94A3B8;
+        font-weight: 600;
+        font-size: 0.84rem;
+        transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .stTabs [data-baseweb="tab"]:hover { color: #E0F2FE; background: rgba(0, 229, 255, 0.08); }
+      .stTabs [aria-selected="true"] {
+        background: linear-gradient(90deg, #0284C7 0%, #06B6D4 60%, #3B82F6 130%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 4px 24px rgba(0, 229, 255, 0.46);
+      }
+      .stTabs [data-baseweb="tab-highlight"] { display: none; }
+      /* Silky Spring Buttons */
+      .stButton > button, .stDownloadButton > button {
+        border-radius: 11px;
+        font-weight: 600;
+        border: 1px solid rgba(0, 229, 255, 0.45);
+        background: linear-gradient(90deg, #0369A1 0%, #0891B2 100%);
+        color: #FFFFFF;
+        transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.38s ease, border-color 0.38s ease;
+      }
+      .stButton > button:hover, .stDownloadButton > button:hover { border-color: #A5F3FC; box-shadow: 0 8px 30px rgba(0, 229, 255, 0.50); transform: translate3d(0, -2px, 0) scale(1.012); }
+      /* Echo Alert Cards */
+      .echo-alert {
+        border-radius: 14px;
+        padding: 1.05rem 1.3rem;
+        margin-bottom: 0.85rem;
+        animation: springReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .echo-alert:hover { transform: translateX(5px); }
+      .alert-conflict { background: rgba(232, 121, 249, 0.12); border: 1px solid rgba(232, 121, 249, 0.48); border-left: 4px solid #E879F9; }
+      .alert-solution { background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.48); border-left: 4px solid #00E5FF; }
+      .alert-context { background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.44); border-left: 4px solid #3B82F6; }
+      .echo-alert-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-bottom: 0.45rem; }
+      .echo-alert-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: #FFFFFF;
+        background: rgba(255, 255, 255, 0.12);
+        padding: 0.24rem 0.68rem;
+        border-radius: 999px;
+      }
+      .echo-alert-src { font-weight: 700; color: #FFFFFF; font-size: 0.93rem; }
+      .echo-alert-body { color: #E2E8F0; font-size: 0.92rem; line-height: 1.55; }
+      /* Decision Timeline & Gap Cards */
+      .decision-row {
+        position: relative;
+        background: linear-gradient(145deg, rgba(8, 16, 30, 0.90), rgba(4, 8, 16, 0.94));
+        border: 1px solid rgba(0, 229, 255, 0.22);
+        border-left: 3px solid #00E5FF;
+        border-radius: 13px;
+        padding: 0.85rem 1.15rem;
+        margin-bottom: 0.65rem;
+        transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.32s ease, box-shadow 0.32s ease;
+      }
+      .decision-row:hover { transform: translateX(5px); border-color: rgba(0, 229, 255, 0.62); box-shadow: 0 8px 24px rgba(0, 229, 255, 0.12); }
+      .decision-meta { font-size: 0.75rem; color: #38BDF8; font-weight: 600; margin-bottom: 0.28rem; }
+      .decision-txt  { font-size: 0.94rem; color: #F8FAFC; font-weight: 500; }
+      .gap-card {
+        background: rgba(6, 12, 22, 0.92);
+        border: 1px solid rgba(232, 121, 249, 0.28);
+        border-radius: 15px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 0.8rem;
+      }
+      .gap-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: #E879F9;
+        margin-bottom: 0.45rem;
+      }
+      /* Expanders, Chat & Pills */
+      [data-testid="stExpander"] {
+        background: rgba(6, 12, 22, 0.90);
+        border: 1px solid rgba(0, 229, 255, 0.22);
+        border-radius: 14px;
+        margin-bottom: 0.65rem;
+        transition: border-color 0.35s ease, box-shadow 0.35s ease;
+      }
+      [data-testid="stExpander"]:hover { border-color: rgba(0, 229, 255, 0.50); box-shadow: 0 8px 28px rgba(0, 229, 255, 0.11); }
+      [data-testid="stChatMessage"] {
+        background: rgba(6, 12, 22, 0.90);
+        border: 1px solid rgba(0, 229, 255, 0.20);
+        border-radius: 14px;
+        padding: 0.85rem 1.1rem;
+        margin-bottom: 0.6rem;
+        animation: springReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      .tag-pill {
+        display: inline-block;
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: #F5D0FE;
+        background: rgba(232, 121, 249, 0.15);
+        border: 1px solid rgba(232, 121, 249, 0.40);
+        padding: 0.16rem 0.62rem;
+        border-radius: 999px;
+        margin-right: 0.35rem;
+        margin-top: 0.25rem;
+      }
+      .entity-pill {
+        display: inline-block;
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: #A5F3FC;
+        background: rgba(0, 229, 255, 0.15);
+        border: 1px solid rgba(0, 229, 255, 0.40);
+        padding: 0.16rem 0.62rem;
+        border-radius: 999px;
+        margin-right: 0.35rem;
+        margin-top: 0.25rem;
+      }
+      .risk-high   { color: #FDA4AF; font-weight: 700; }
+      .risk-medium { color: #FDE68A; font-weight: 700; }
+      .risk-low    { color: #67E8F9; font-weight: 700; }
+    </style>
+    """, unsafe_allow_html=True)
+# =============================================================================
+# 10. STREAMLIT APP STATE INITIALIZATION & MAIN UI ORCHESTRATION
+# =============================================================================
+def init_session_state() -> None:
+    """Initializes all session state containers safely on first load."""
+    if "memory" not in st.session_state:
+        st.session_state.memory = load_memory()
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
+    if "latest_alerts" not in st.session_state:
+        st.session_state.latest_alerts = []
+    if "global_audit" not in st.session_state:
+        st.session_state.global_audit = []
+    if "pending_question" not in st.session_state:
+        st.session_state.pending_question = None
+    if "radar_text" not in st.session_state:
+        st.session_state.radar_text = ""
 
-  html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif !important;
-  }
-
-  @keyframes springReveal {
-    0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); filter: blur(4px); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
-  }
-  @keyframes holoSweep {
-    0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
-    25%  { opacity: 0.55; }
-    55%  { opacity: 0.25; }
-    100% { transform: translateX(260%) skewX(-24deg); opacity: 0; }
-  }
-  @keyframes textFlow {
-    0%   { background-position: 0% 50%; }
-    50%  { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
-  @keyframes volumetricGlow {
-    0%, 100% { border-color: rgba(0, 229, 255, 0.32); box-shadow: 0 24px 65px rgba(0, 0, 0, 0.85), 0 0 32px rgba(0, 229, 255, 0.14), inset 0 1px 0 rgba(165, 243, 252, 0.22); }
-    50%      { border-color: rgba(232, 121, 249, 0.58); box-shadow: 0 28px 75px rgba(0, 0, 0, 0.9), 0 0 48px rgba(59, 130, 246, 0.26), inset 0 1px 0 rgba(245, 208, 254, 0.24); }
-  }
-
-  /* Pitch-black canvas with volumetric spotlights + subtle holographic cyber-grid */
-  .stApp {
-    background-color: #020408;
-    background-image:
-      radial-gradient(ellipse 60% 35% at 50% -6%, rgba(0, 229, 255, 0.22) 0%, transparent 65%),
-      radial-gradient(circle at 10% 18%, rgba(59, 130, 246, 0.14) 0%, transparent 35%),
-      radial-gradient(circle at 90% 14%, rgba(232, 121, 249, 0.12) 0%, transparent 35%),
-      linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
-    color: #F0F9FF;
-  }
-
-  [data-testid="stSidebar"] {
-    background: #03060C;
-    border-right: 1px solid rgba(0, 229, 255, 0.24);
-  }
-
-  .block-container {
-    padding-top: 1.15rem;
-    padding-bottom: 3rem;
-    max-width: 1150px;
-    margin: 0 auto;
-  }
-
-  /* Volumetric Holographic Hero */
-  .echo-hero {
-    position: relative;
-    overflow: hidden;
-    text-align: center;
-    padding: 1.55rem 2rem;
-    border-radius: 24px;
-    background: linear-gradient(145deg, rgba(0, 229, 255, 0.12), rgba(4, 9, 18, 0.94) 50%, rgba(232, 121, 249, 0.10));
-    border: 1px solid rgba(0, 229, 255, 0.34);
-    animation: springReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) both, volumetricGlow 8s ease-in-out infinite;
-    margin-bottom: 1.1rem;
-  }
-  .echo-hero::after {
-    content: "";
-    position: absolute;
-    top: 0; left: 0;
-    width: 34%; height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.22), transparent);
-    animation: holoSweep 7.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    pointer-events: none;
-  }
-  .hero-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    justify-content: center;
-  }
-  .echo-title {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 2.65rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    margin: 0;
-    background: linear-gradient(90deg, #FFFFFF 0%, #67E8F9 35%, #3B82F6 68%, #E879F9 100%);
-    background-size: 220% auto;
-    animation: textFlow 8s ease infinite;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .echo-subtitle {
-    color: #94A3B8;
-    font-size: 0.95rem;
-    margin: 0.4rem auto 0 auto;
-    max-width: 660px;
-  }
-
-  /* Magnetic Focus Glow */
-  input, textarea, [data-baseweb="select"] > div {
-    transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  }
-  input:focus, textarea:focus {
-    box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.72), 0 0 26px rgba(0, 229, 255, 0.26) !important;
-  }
-
-  /* 4-Card KPI Strip with SVG Icons & Volumetric Glow */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.9rem;
-    margin: 1rem 0 1.25rem 0;
-  }
-  .kpi-card {
-    background: linear-gradient(160deg, rgba(9, 18, 34, 0.92), rgba(4, 8, 16, 0.96));
-    border: 1px solid rgba(0, 229, 255, 0.18);
-    border-radius: 16px;
-    padding: 0.95rem 1.1rem;
-    text-align: center;
-    opacity: 0;
-    animation: springReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease, box-shadow 0.45s ease;
-  }
-  .kpi-card:nth-child(1) { animation-delay: 0.06s; }
-  .kpi-card:nth-child(2) { animation-delay: 0.14s; }
-  .kpi-card:nth-child(3) { animation-delay: 0.22s; }
-  .kpi-card:nth-child(4) { animation-delay: 0.30s; }
-  .kpi-card:hover {
-    transform: translate3d(0, -5px, 0) scale(1.018);
-    border-color: rgba(0, 229, 255, 0.7);
-    box-shadow: 0 16px 36px rgba(0, 229, 255, 0.22);
-  }
-  .kpi-top-c { border-top: 2.5px solid #00E5FF; }
-  .kpi-top-b { border-top: 2.5px solid #3B82F6; }
-  .kpi-top-m { border-top: 2.5px solid #E879F9; }
-  .kpi-top-s { border-top: 2.5px solid #38BDF8; }
-  .kpi-head {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: #94A3B8;
-  }
-  .kpi-value {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.8rem;
-    font-weight: 700;
-    margin-top: 0.25rem;
-    color: #FFFFFF;
-    text-shadow: 0 0 18px rgba(0, 229, 255, 0.28);
-  }
-
-  /* Grounding Audit Strip */
-  .audit-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 0.65rem;
-    padding-top: 0.55rem;
-    border-top: 1px solid rgba(0, 229, 255, 0.14);
-  }
-  .audit-chip {
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 0.18rem 0.6rem;
-    border-radius: 999px;
-    background: rgba(0, 229, 255, 0.12);
-    border: 1px solid rgba(0, 229, 255, 0.34);
-    color: #A5F3FC;
-  }
-  .audit-chip-mag {
-    background: rgba(232, 121, 249, 0.12);
-    border: 1px solid rgba(232, 121, 249, 0.36);
-    color: #F5D0FE;
-  }
-
-  /* Centered Glass Pill Tabs */
-  .stTabs [data-baseweb="tab-list"] {
-    justify-content: center;
-    gap: 0.45rem;
-    background: rgba(6, 12, 22, 0.95);
-    padding: 0.42rem;
-    border-radius: 15px;
-    border: 1px solid rgba(0, 229, 255, 0.26);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-    margin-bottom: 1.15rem;
-  }
-  .stTabs [data-baseweb="tab"] {
-    border-radius: 11px;
-    padding: 0.5rem 1.05rem;
-    color: #94A3B8;
-    font-weight: 600;
-    font-size: 0.85rem;
-    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .stTabs [data-baseweb="tab"]:hover {
-    color: #E0F2FE;
-    background: rgba(0, 229, 255, 0.08);
-  }
-  .stTabs [aria-selected="true"] {
-    background: linear-gradient(90deg, #0284C7 0%, #06B6D4 60%, #3B82F6 130%) !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 4px 22px rgba(0, 229, 255, 0.44);
-  }
-  .stTabs [data-baseweb="tab-highlight"] { display: none; }
-
-  /* Silky Spring Buttons */
-  .stButton > button {
-    border-radius: 11px;
-    font-weight: 600;
-    border: 1px solid rgba(0, 229, 255, 0.45);
-    background: linear-gradient(90deg, #0369A1 0%, #0891B2 100%);
-    color: #FFFFFF;
-    transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.38s ease, border-color 0.38s ease;
-  }
-  .stButton > button:hover {
-    border-color: #A5F3FC;
-    box-shadow: 0 8px 28px rgba(0, 229, 255, 0.48);
-    transform: translate3d(0, -2px, 0) scale(1.01);
-  }
-
-  /* Echo Alert Cards */
-  .echo-alert {
-    border-radius: 14px;
-    padding: 1rem 1.25rem;
-    margin-bottom: 0.85rem;
-    animation: springReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .echo-alert:hover { transform: translateX(4px); }
-  .alert-conflict {
-    background: rgba(232, 121, 249, 0.12);
-    border: 1px solid rgba(232, 121, 249, 0.48);
-    border-left: 4px solid #E879F9;
-  }
-  .alert-solution {
-    background: rgba(0, 229, 255, 0.12);
-    border: 1px solid rgba(0, 229, 255, 0.48);
-    border-left: 4px solid #00E5FF;
-  }
-  .alert-context {
-    background: rgba(59, 130, 246, 0.12);
-    border: 1px solid rgba(59, 130, 246, 0.44);
-    border-left: 4px solid #3B82F6;
-  }
-  .echo-alert-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.4rem;
-  }
-  .echo-alert-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    color: #FFFFFF;
-    background: rgba(255, 255, 255, 0.12);
-    padding: 0.22rem 0.65rem;
-    border-radius: 999px;
-  }
-  .echo-alert-src { font-weight: 700; color: #FFFFFF; font-size: 0.92rem; }
-  .echo-alert-body { color: #E2E8F0; font-size: 0.92rem; line-height: 1.5; }
-
-  /* Decision Ledger Card */
-  .decision-row {
-    background: rgba(6, 12, 22, 0.88);
-    border: 1px solid rgba(0, 229, 255, 0.2);
-    border-left: 3px solid #00E5FF;
-    border-radius: 12px;
-    padding: 0.8rem 1.05rem;
-    margin-bottom: 0.6rem;
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
-  }
-  .decision-row:hover {
-    transform: translateX(4px);
-    border-color: rgba(0, 229, 255, 0.55);
-  }
-  .decision-meta { font-size: 0.75rem; color: #38BDF8; font-weight: 600; margin-bottom: 0.25rem; }
-  .decision-txt  { font-size: 0.94rem; color: #F8FAFC; font-weight: 500; }
-
-  /* Expanders, Chat & Pills */
-  [data-testid="stExpander"] {
-    background: rgba(6, 12, 22, 0.90);
-    border: 1px solid rgba(0, 229, 255, 0.22);
-    border-radius: 14px;
-    margin-bottom: 0.65rem;
-    transition: border-color 0.35s ease, box-shadow 0.35s ease;
-  }
-  [data-testid="stExpander"]:hover {
-    border-color: rgba(0, 229, 255, 0.48);
-    box-shadow: 0 8px 28px rgba(0, 229, 255, 0.10);
-  }
-  [data-testid="stChatMessage"] {
-    background: rgba(6, 12, 22, 0.90);
-    border: 1px solid rgba(0, 229, 255, 0.20);
-    border-radius: 14px;
-    padding: 0.85rem 1.1rem;
-    margin-bottom: 0.6rem;
-    animation: springReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .tag-pill {
-    display: inline-block;
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: #F5D0FE;
-    background: rgba(232, 121, 249, 0.15);
-    border: 1px solid rgba(232, 121, 249, 0.4);
-    padding: 0.15rem 0.6rem;
-    border-radius: 999px;
-    margin-right: 0.35rem;
-    margin-top: 0.25rem;
-  }
-  .entity-pill {
-    display: inline-block;
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: #A5F3FC;
-    background: rgba(0, 229, 255, 0.15);
-    border: 1px solid rgba(0, 229, 255, 0.4);
-    padding: 0.15rem 0.6rem;
-    border-radius: 999px;
-    margin-right: 0.35rem;
-    margin-top: 0.25rem;
-  }
-</style>
-""", unsafe_allow_html=True)
-
-if "memory" not in st.session_state:
-    st.session_state.memory = load_memory()
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-if "latest_alerts" not in st.session_state:
-    st.session_state.latest_alerts = []
-if "pending_question" not in st.session_state:
-    st.session_state.pending_question = None
-if "radar_text" not in st.session_state:
-    st.session_state.radar_text = ""
-
-# --- Optional Collapsed Sidebar (API Key Override Only) ---
-with st.sidebar:
-    st.markdown("### ◈ System Configuration")
+def resolve_api_key() -> str:
+    """Resolves the Gemini API key from environment, Streamlit Secrets, or sidebar override."""
     default_key = os.getenv("GEMINI_API_KEY", "")
     if not default_key:
         try:
             default_key = st.secrets.get("GEMINI_API_KEY", "")
         except Exception:
             default_key = ""
-    api_key = st.text_input(
-        "Gemini API Key",
-        type="password",
-        value=default_key,
-        help="Automatically loaded from Streamlit Secrets. Override here only if needed.",
-    )
-
-# --- Compact Volumetric Hero ---
-total_docs = len(st.session_state.memory)
-total_decisions = sum(len(r.get("decisions", [])) for r in st.session_state.memory)
-unique_entities = len({e for r in st.session_state.memory for e in r.get("entities", [])})
-unique_tags = len({t for r in st.session_state.memory for t in r.get("tags", [])})
-
-st.markdown(f"""
-<div class="echo-hero">
-  <div class="hero-brand">{SVG_BRAIN}<h1 class="echo-title">Project Echo</h1></div>
-  <p class="echo-subtitle">Search organizational memory, upload new context, surface forgotten solutions, and audit every decision with live vector intelligence.</p>
-</div>
-""", unsafe_allow_html=True)
-
-# --- TOP SEARCH / ASK ECHO BAR + ROLE SELECTOR ---
-s_col, r_col, b_col = st.columns([4.1, 1.4, 1])
-top_query = s_col.text_input(
-    "Search / Ask Echo",
-    label_visibility="collapsed",
-    placeholder="◈ Ask anything across organizational memory... e.g., 'Why did we switch to JWTs?'",
-)
-selected_role = r_col.selectbox(
-    "Role Lens",
-    list(ROLE_INSTRUCTIONS.keys()),
-    label_visibility="collapsed",
-)
-ask_clicked = b_col.button("Ask Echo", use_container_width=True)
-
-q1, q2, q3 = st.columns(3)
-if q1.button("◈ Why did we switch to JWTs?", use_container_width=True):
-    st.session_state.pending_question = "Why did we switch to JWTs?"
-    st.rerun()
-if q2.button("◈ How did we fix 504 timeouts?", use_container_width=True):
-    st.session_state.pending_question = "How did we fix checkout API 504 timeouts before?"
-    st.rerun()
-if q3.button("◈ BigQuery & Redis decisions?", use_container_width=True):
-    st.session_state.pending_question = "Summarize our BigQuery migration and Redis caching decisions."
-    st.rerun()
-
-active_question = st.session_state.pending_question or (top_query.strip() if ask_clicked and top_query.strip() else None)
-st.session_state.pending_question = None
-
-if active_question:
-    if not api_key:
-        st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
-    else:
-        st.session_state.messages.append({"role": "user", "content": active_question})
-        with st.spinner("Running 768-d semantic search & verifying grounding..."):
-            client = genai.Client(api_key=api_key)
-            answer, ranked, audit = ask_echo(
-                client, active_question, st.session_state.memory, st.session_state.messages, role=selected_role
-            )
-            st.session_state.messages.append({"role": "assistant", "content": answer, "ranked": ranked, "audit": audit})
-
-if st.session_state.messages:
-    for msg in st.session_state.messages[-4:]:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-            if msg.get("audit"):
-                a = msg["audit"]
-                cites = ", ".join(a["verified_citations"]) if a["verified_citations"] else "None"
-                st.markdown(f"""
-                <div class="audit-bar">
-                  <span class="audit-chip">Grounding Confidence: {a['confidence']}%</span>
-                  <span class="audit-chip">Verified Citations: {cites}</span>
-                  <span class="audit-chip audit-chip-mag">Hallucination Risk: {a['hallucination_risk']}</span>
-                  <span class="audit-chip">Top Vector Score: {a['top_similarity']}</span>
-                </div>
-                """, unsafe_allow_html=True)
-            if msg.get("ranked"):
-                with st.expander("◈ Semantic Retrieval Scores"):
-                    for rec, score in msg["ranked"]:
-                        score_txt = f"{score:.2f}" if score is not None else "fallback"
-                        st.write(f"- **[{rec['id']}] {rec['title']}** (similarity: `{score_txt}`)")
-
-# --- WIDE UPLOAD / ADD MEMORY BOX ---
-with st.expander("◈ Upload or Paste New Organizational Memory", expanded=True):
-    c_title, c_type = st.columns([2.2, 1])
-    doc_title = c_title.text_input("Title", placeholder="e.g., Billing Service Incident - Dec 2026")
-    source_type = c_type.selectbox(
-        "Source Type",
-        [
-            "Meeting Transcript",
-            "Incident Report",
-            "Architecture Decision (ADR)",
-            "Technical Spec / RFC",
-            "Email",
-            "Slack / Chat Thread",
-            "Project Doc",
-            "Sprint Retrospective",
-            "Research / Audit Report",
-            "Policy / SOP",
-            "Client Feedback",
-            "Quick Note",
-        ],
-    )
-    c_file, c_text = st.columns([1, 1.8])
-    uploaded = c_file.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])
-    pasted_text = c_text.text_area("Or paste text directly", height=105, placeholder="Paste meeting notes, post-mortems, emails, or project updates...")
-
-    if st.button("✦ Save, Index & Scan for Echo Alerts", use_container_width=True):
-        content = extract_text_from_upload(uploaded) if uploaded else pasted_text.strip()
-        if not doc_title.strip() or not content:
-            st.warning("Please enter a title and upload a file or paste text.")
-        else:
-            new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
-            extracted = {"summary": content[:150], "decisions": [], "entities": [], "tags": []}
-            alerts = []
-            vec = None
-
-            if api_key:
-                with st.spinner("Extracting knowledge, indexing 768-d vector, & scanning for Echo Alerts..."):
-                    client = genai.Client(api_key=api_key)
-                    extracted = extract_knowledge_units(client, doc_title.strip(), content)
-                    vec = get_embedding(client, f"{doc_title.strip()}\n{content}")
-                    alerts = discover_forgotten_knowledge(
-                        client, f"Title: {doc_title.strip()}\n{content}", st.session_state.memory
-                    )
-
-            st.session_state.memory.append(
-                {
-                    "id": new_id,
-                    "title": doc_title.strip(),
-                    "source_type": source_type,
-                    "date": datetime.now().strftime("%Y-%m-%d"),
-                    "content": content,
-                    "summary": extracted.get("summary", ""),
-                    "decisions": extracted.get("decisions", []),
-                    "entities": extracted.get("entities", []),
-                    "tags": extracted.get("tags", []),
-                    "embedding": vec,
-                }
-            )
+    with st.sidebar:
+        st.markdown("### ◈ System Configuration")
+        api_key = st.text_input(
+            "Gemini API Key",
+            type="password",
+            value=default_key,
+            help="Automatically loaded from Streamlit Secrets. Override here only if needed.",
+        )
+        st.markdown("---")
+        st.markdown("### ◈ Quick Actions")
+        if st.button("Reset to 10 Sample Records", use_container_width=True):
+            st.session_state.memory = [dict(item) for item in SAMPLE_DATA]
             save_memory(st.session_state.memory)
-            st.session_state.latest_alerts = alerts
-            st.success(f"Saved & indexed as {new_id}!")
+            st.session_state.latest_alerts = []
+            st.session_state.global_audit = []
+            st.success("Sample dataset restored.")
             st.rerun()
+        if st.button("Clear Chat History", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+    return api_key
 
-if st.session_state.latest_alerts:
-    st.markdown("### ◈ Proactive Echo Alerts (from your latest upload)")
-    render_echo_alerts(st.session_state.latest_alerts)
+def render_top_search_hub(api_key: str) -> None:
+    """Renders the top-positioned Ask Echo bar, role selector, starter chips, and chat feed."""
+    s_col, r_col, b_col = st.columns([4.1, 1.5, 1])
+    top_query = s_col.text_input(
+        "Search / Ask Echo",
+        label_visibility="collapsed",
+        placeholder="◈ Ask anything across organizational memory... e.g., 'Why did we switch to JWTs?'",
+    )
+    selected_role = r_col.selectbox(
+        "Role Lens",
+        list(ROLE_PROFILES.keys()),
+        label_visibility="collapsed",
+    )
+    ask_clicked = b_col.button("Ask Echo", use_container_width=True)
 
-# --- 4 KPI Cards with Custom Neon SVG Icons ---
-st.markdown(f"""
-<div class="kpi-grid">
-  <div class="kpi-card kpi-top-c">
-    <div class="kpi-head">{SVG_DOCS} Memory Records</div>
-    <div class="kpi-value">{total_docs}</div>
-  </div>
-  <div class="kpi-card kpi-top-b">
-    <div class="kpi-head">{SVG_DECISION} Decisions Tracked</div>
-    <div class="kpi-value">{total_decisions}</div>
-  </div>
-  <div class="kpi-card kpi-top-m">
-    <div class="kpi-head">{SVG_NODES} Connected Entities</div>
-    <div class="kpi-value">{unique_entities}</div>
-  </div>
-  <div class="kpi-card kpi-top-s">
-    <div class="kpi-head">{SVG_PULSE} Topic Clusters</div>
-    <div class="kpi-value">{unique_tags}</div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
+    q1, q2, q3 = st.columns(3)
+    if q1.button("◈ Why did we switch to JWTs?", use_container_width=True):
+        st.session_state.pending_question = "Why did we switch to JWTs and how did it affect mobile clients?"
+        st.rerun()
+    if q2.button("◈ How did we fix 504 timeouts?", use_container_width=True):
+        st.session_state.pending_question = "How did we fix checkout API 504 timeouts before?"
+        st.rerun()
+    if q3.button("◈ BigQuery & Redis decisions?", use_container_width=True):
+        st.session_state.pending_question = "Summarize our BigQuery migration and Redis caching decisions."
+        st.rerun()
 
-# --- Centered Navigation Tabs ---
-tab_radar, tab_decisions, tab_analytics, tab_graph, tab_memory = st.tabs([
-    "◈ Forgotten Radar",
-    "◈ Decision Ledger",
-    "◈ Analytics",
-    "◈ Knowledge Graph",
-    f"◈ Memory Bank ({total_docs})",
-])
+    active_question = st.session_state.pending_question or (
+        top_query.strip() if ask_clicked and top_query.strip() else None
+    )
+    st.session_state.pending_question = None
 
-with tab_radar:
+    if active_question:
+        if not api_key:
+            st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
+        else:
+            st.session_state.messages.append({"role": "user", "content": active_question})
+            with st.spinner("Running 768-d semantic search & verifying grounding..."):
+                client = genai.Client(api_key=api_key)
+                answer, ranked, audit = ask_echo(
+                    client,
+                    active_question,
+                    st.session_state.memory,
+                    st.session_state.messages,
+                    role=selected_role,
+                )
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": answer,
+                        "ranked": ranked,
+                        "audit": audit,
+                        "role_lens": selected_role,
+                    }
+                )
+
+    if st.session_state.messages:
+        for msg in st.session_state.messages[-4:]:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+                if msg.get("audit"):
+                    a = msg["audit"]
+                    cites = ", ".join(a["verified_citations"]) if a["verified_citations"] else "None"
+                    lens_badge = ROLE_PROFILES.get(msg.get("role_lens", ""), {}).get("badge", "GENERAL LENS")
+                    st.markdown(f"""
+                    <div class="audit-bar">
+                      <span class="audit-chip">{SVG_ICONS['shield']} Grounding: {a['confidence']}%</span>
+                      <span class="audit-chip">Citations: {cites}</span>
+                      <span class="audit-chip audit-chip-mag">Risk: {a['hallucination_risk']}</span>
+                      <span class="audit-chip">Vector Score: {a['top_similarity']}</span>
+                      <span class="audit-chip">{lens_badge}</span>
+                    </div>
+                    """, unsafe_allow_html=True)
+                if msg.get("ranked"):
+                    with st.expander("◈ Semantic Retrieval Scores"):
+                        for rec, score in msg["ranked"]:
+                            score_txt = f"{score:.2f}" if score is not None else "fallback"
+                            st.write(f"- **[{rec['id']}] {rec['title']}** (similarity: `{score_txt}`)")
+
+def render_wide_ingestion_hub(api_key: str) -> None:
+    """Renders the full-width Upload & Text Ingestion panel right below the search bar."""
+    with st.expander("◈ Upload or Paste New Organizational Memory", expanded=True):
+        c_title, c_type, c_owner = st.columns([2.0, 1.1, 0.9])
+        doc_title = c_title.text_input("Title", placeholder="e.g., Billing Service Incident - Dec 2026")
+        source_type = c_type.selectbox("Source Type", SOURCE_TYPES)
+        doc_owner = c_owner.text_input("Owner / Team", placeholder="e.g., Platform Team")
+
+        c_file, c_text = st.columns([1, 1.85])
+        uploaded = c_file.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])
+        pasted_text = c_text.text_area(
+            "Or paste text directly",
+            height=105,
+            placeholder="Paste meeting notes, post-mortems, emails, or project updates...",
+        )
+
+        if st.button("✦ Save, Index & Scan for Echo Alerts", use_container_width=True):
+            content = extract_text_from_upload(uploaded) if uploaded else pasted_text.strip()
+            if not doc_title.strip() or not content:
+                st.warning("Please enter a title and upload a file or paste text.")
+            else:
+                new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
+                extracted = {
+                    "summary": content[:160],
+                    "decisions": [],
+                    "entities": [],
+                    "tags": [],
+                    "owner": doc_owner.strip() or "Unassigned",
+                    "risk_level": "Low",
+                }
+                alerts: List[Dict[str, str]] = []
+                vec = None
+
+                if api_key:
+                    with st.spinner("Extracting knowledge, indexing 768-d vector, & scanning for Echo Alerts..."):
+                        client = genai.Client(api_key=api_key)
+                        extracted = extract_knowledge_units(client, doc_title.strip(), content)
+                        vec = get_embedding(client, f"{doc_title.strip()}\n{content}")
+                        alerts = discover_forgotten_knowledge(
+                            client,
+                            f"Title: {doc_title.strip()}\n{content}",
+                            st.session_state.memory,
+                        )
+
+                final_owner = doc_owner.strip() or extracted.get("owner", "Unassigned")
+                st.session_state.memory.append(
+                    {
+                        "id": new_id,
+                        "title": doc_title.strip(),
+                        "source_type": source_type,
+                        "date": datetime.now().strftime("%Y-%m-%d"),
+                        "owner": final_owner,
+                        "risk_level": extracted.get("risk_level", "Low"),
+                        "content": content,
+                        "summary": extracted.get("summary", ""),
+                        "decisions": extracted.get("decisions", []),
+                        "entities": extracted.get("entities", []),
+                        "tags": extracted.get("tags", []),
+                        "embedding": vec,
+                    }
+                )
+                save_memory(st.session_state.memory)
+                st.session_state.latest_alerts = alerts
+                st.success(f"Saved & indexed as {new_id}!")
+                st.rerun()
+
+def render_kpi_strip(memory_records: List[Dict[str, Any]]) -> None:
+    """Renders the 4 staggered spring-animated KPI cards with custom SVG icons."""
+    total_docs = len(memory_records)
+    total_decisions = sum(len(r.get("decisions", [])) for r in memory_records)
+    unique_entities = len({e for r in memory_records for e in r.get("entities", [])})
+    unique_tags = len({t for r in memory_records for t in r.get("tags", [])})
+
+    st.markdown(f"""
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-top-c">
+        <div class="kpi-head">{SVG_ICONS['docs']} Memory Records</div>
+        <div class="kpi-value">{total_docs}</div>
+      </div>
+      <div class="kpi-card kpi-top-b">
+        <div class="kpi-head">{SVG_ICONS['decision']} Decisions Tracked</div>
+        <div class="kpi-value">{total_decisions}</div>
+      </div>
+      <div class="kpi-card kpi-top-m">
+        <div class="kpi-head">{SVG_ICONS['nodes']} Connected Entities</div>
+        <div class="kpi-value">{unique_entities}</div>
+      </div>
+      <div class="kpi-card kpi-top-s">
+        <div class="kpi-head">{SVG_ICONS['pulse']} Topic Clusters</div>
+        <div class="kpi-value">{unique_tags}</div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+def render_radar_tab(api_key: str) -> None:
+    """Renders the Forgotten Knowledge Discovery & Global Conflict Audit tab."""
     st.markdown("### ◈ Proactive Forgotten Knowledge & Conflict Radar")
-    st.caption("Describe what your team is currently debugging or proposing—Echo automatically surfaces forgotten fixes and flags conflicting past decisions.")
+    st.caption(
+        "Describe what your team is currently debugging or proposing—Echo automatically surfaces "
+        "forgotten past fixes and flags conflicting organizational decisions."
+    )
 
-    p1, p2 = st.columns(2)
+    p1, p2, p3 = st.columns(3)
     if p1.button("◈ Demo: 504 Timeout + Cookie Conflict", use_container_width=True):
         st.session_state.radar_text = (
             "Our new Billing API is throwing 504 timeouts under heavy load, "
             "and our team is proposing we switch back to session cookies for login."
         )
         st.rerun()
-    if p2.button("◈ Demo: Legacy Vendor Renewal Conflict", use_container_width=True):
+    if p2.button("◈ Demo: Legacy Vendor Renewal", use_container_width=True):
         st.session_state.radar_text = (
             "Marketing wants to renew our legacy analytics vendor contract to store next quarter's event logs."
+        )
+        st.rerun()
+    if p3.button("◈ Demo: Redis Catalog Spike", use_container_width=True):
+        st.session_state.radar_text = (
+            "Our recommendation service is seeing 2-second latency spikes whenever the product catalog syncs to Redis."
         )
         st.rerun()
 
@@ -1195,7 +1751,9 @@ with tab_radar:
         placeholder="Describe an ongoing problem, proposal, or architecture discussion...",
         height=115,
     )
-    if st.button("✦ Scan Organizational Memory", type="primary"):
+
+    b1, b2 = st.columns([1.4, 1.4])
+    if b1.button("✦ Scan Against Historical Memory", use_container_width=True):
         st.session_state.radar_text = current_work
         if not api_key:
             st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
@@ -1210,57 +1768,162 @@ with tab_radar:
             else:
                 render_echo_alerts(found)
 
-with tab_decisions:
-    h1, h2 = st.columns([3, 1])
+    if b2.button("◈ Run Global Memory Evolution & Conflict Audit", use_container_width=True):
+        if not api_key:
+            st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
+        else:
+            with st.spinner("Auditing cross-document evolution and conflicts across all records..."):
+                client = genai.Client(api_key=api_key)
+                st.session_state.global_audit = audit_global_conflicts(client, st.session_state.memory)
+
+    if st.session_state.global_audit:
+        st.markdown("#### ◈ Global Cross-Document Audit Findings")
+        for item in st.session_state.global_audit:
+            cat = item.get("category", "Evolution")
+            recs = ", ".join(item.get("records", []))
+            cls = "alert-conflict" if cat == "Conflict" else ("alert-solution" if cat == "Recurring Theme" else "alert-context")
+            st.markdown(f"""
+            <div class="echo-alert {cls}">
+              <div class="echo-alert-top">
+                <span class="echo-alert-pill">{SVG_ICONS['timeline']} {cat.upper()}</span>
+                <span class="echo-alert-src">{item.get('headline', '')} ({recs})</span>
+              </div>
+              <div class="echo-alert-body">{item.get('insight', '')}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+def render_decision_ledger_tab() -> None:
+    """Renders the chronological Organizational Decision Ledger & Export Studio."""
+    h1, h2, h3 = st.columns([2.4, 1, 1])
     h1.markdown("### ◈ Organizational Decision Ledger")
-    brief_md = build_decision_brief_markdown(st.session_state.memory)
     h2.download_button(
         "⬇ Export Brief (.md)",
-        data=brief_md,
+        data=build_decision_brief_markdown(st.session_state.memory),
         file_name="project_echo_decision_brief.md",
         mime="text/markdown",
         use_container_width=True,
     )
-    st.caption("Chronological log of every decision extracted across teams, linked back to its source document.")
+    h3.download_button(
+        "⬇ Export Decisions (.csv)",
+        data=build_decisions_csv(st.session_state.memory),
+        file_name="project_echo_decisions.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+    st.caption("Chronological log of every extracted organizational decision linked back to its source and owner.")
 
+    owner_filter = st.selectbox(
+        "Filter decisions by owner",
+        ["All Owners"] + sorted({r.get("owner", "Unassigned") for r in st.session_state.memory}),
+    )
+
+    shown = 0
     for rec in sorted(st.session_state.memory, key=lambda r: r.get("date", ""), reverse=True):
+        if owner_filter != "All Owners" and rec.get("owner", "Unassigned") != owner_filter:
+            continue
         for dec in rec.get("decisions", []):
+            shown += 1
             st.markdown(f"""
             <div class="decision-row">
-              <div class="decision-meta">[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}</div>
+              <div class="decision-meta">[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}  •  Owner: {rec.get('owner', 'Unassigned')}</div>
               <div class="decision-txt">✦ {dec}</div>
             </div>
             """, unsafe_allow_html=True)
+    if shown == 0:
+        st.info("No decisions match this filter.")
 
-with tab_analytics:
-    st.markdown("### ◈ Knowledge Analytics & Coverage")
-    st.caption("Real-time breakdown of organizational memory sources, top entities, and decision velocity.")
+def render_analytics_tab() -> None:
+    """Renders the 4-chart Analytics suite, Overlap Matrix, and Knowledge Gap Diagnostics."""
+    st.markdown("### ◈ Knowledge Analytics & Coverage Diagnostics")
+    st.caption("Live telemetry across memory sources, entity centrality, decision velocity, and documentation gaps.")
     render_analytics_charts(st.session_state.memory)
 
-with tab_graph:
-    st.markdown("### ◈ Organizational Knowledge Graph")
-    st.caption("Cobalt = Documents  •  Electric Cyan = People / Systems / Teams  •  Magenta = Topic Tags (drag & zoom to explore)")
-    render_knowledge_graph(st.session_state.memory)
+    st.markdown("#### ◈ Cross-Document Overlap & Knowledge Gaps")
+    g1, g2 = st.columns([1.45, 1])
+    with g1:
+        render_connection_matrix(st.session_state.memory)
+    with g2:
+        gaps = analyze_knowledge_gaps(st.session_state.memory)
+        missing_txt = ", ".join(gaps["missing_types"]) or "Full source coverage!"
+        single_txt = ", ".join(gaps["single_mention_entities"]) or "None"
+        st.markdown(f"""
+        <div class="gap-card">
+          <div class="gap-title">◈ Source Coverage Score: {gaps['coverage_pct']}%</div>
+          <div style="font-size:0.88rem; color:#CBD5E1; line-height:1.55;">
+            <b>Uncaptured Source Channels:</b> {missing_txt}
+          </div>
+        </div>
+        <div class="gap-card">
+          <div class="gap-title">◈ Single-Mention Knowledge Silos</div>
+          <div style="font-size:0.88rem; color:#CBD5E1; line-height:1.55;">
+            Entities appearing in only 1 record (potential institutional memory risk):<br>
+            <b>{single_txt}</b>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+        st.download_button(
+            "⬇ Export Full Memory Snapshot (.json)",
+            data=build_clean_json_export(st.session_state.memory),
+            file_name="project_echo_memory_snapshot.json",
+            mime="application/json",
+            use_container_width=True,
+        )
 
-with tab_memory:
-    f1, f2 = st.columns([2, 1])
-    search_q = f1.text_input("Filter memory bank", placeholder="Search titles, summaries, tags, or content...")
+def render_graph_tab() -> None:
+    """Renders the interactive Knowledge Graph tab with view-mode filter."""
+    c1, c2 = st.columns([2.2, 1.3])
+    c1.markdown("### ◈ Organizational Knowledge Graph")
+    graph_mode = c2.selectbox(
+        "Graph Layer Filter",
+        [
+            "Full Graph (Docs + Entities + Tags)",
+            "Documents + Entities Only",
+            "Documents + Tags Only",
+        ],
+        label_visibility="collapsed",
+    )
+    st.caption("Cobalt = Documents  •  Electric Cyan = People / Systems / Teams  •  Magenta = Topic Tags (drag, hover, & zoom)")
+    render_knowledge_graph(st.session_state.memory, mode=graph_mode)
+
+def render_memory_bank_tab() -> None:
+    """Renders the searchable, filterable Memory Bank with rich metadata badges."""
+    f1, f2, f3 = st.columns([2.2, 1.1, 0.9])
+    search_q = f1.text_input("Filter memory bank", placeholder="Search titles, summaries, entities, tags, or content...")
     all_types = ["All Types"] + sorted({r.get("source_type", "Other") for r in st.session_state.memory})
     type_filter = f2.selectbox("Filter by source", all_types)
+    risk_filter = f3.selectbox("Risk Level", ["All Risks", "High", "Medium", "Low"])
 
     filtered = [
         r for r in reversed(st.session_state.memory)
         if (type_filter == "All Types" or r.get("source_type") == type_filter)
+        and (risk_filter == "All Risks" or r.get("risk_level", "Low") == risk_filter)
         and (
             not search_q.strip()
-            or search_q.lower() in f"{r.get('title','')} {r.get('content','')} {r.get('summary','')} {' '.join(r.get('tags',[]))}".lower()
+            or search_q.lower() in " ".join([
+                r.get("title", ""),
+                r.get("content", ""),
+                r.get("summary", ""),
+                r.get("owner", ""),
+                " ".join(r.get("tags", [])),
+                " ".join(r.get("entities", [])),
+            ]).lower()
         )
     ]
 
     if not filtered:
-        st.info("No memory records match your filter.")
+        st.info("No memory records match your current filters.")
+        return
+
     for rec in filtered:
-        with st.expander(f"[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}"):
+        risk = rec.get("risk_level", "Low")
+        risk_cls = "risk-high" if risk == "High" else ("risk-medium" if risk == "Medium" else "risk-low")
+        with st.expander(
+            f"[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}  •  {rec.get('owner', 'Unassigned')}"
+        ):
+            st.markdown(
+                f"**Risk Level:** <span class='{risk_cls}'>{risk}</span>  |  **Owner:** {rec.get('owner', 'Unassigned')}",
+                unsafe_allow_html=True,
+            )
             if rec.get("summary"):
                 st.markdown(f"**AI Summary:** {rec['summary']}")
             if rec.get("decisions"):
@@ -1273,3 +1936,65 @@ with tab_memory:
                 st.markdown(tag_html, unsafe_allow_html=True)
             st.markdown("---")
             st.write(rec["content"])
+# =============================================================================
+# 11. APPLICATION ENTRYPOINT
+# =============================================================================
+def main() -> None:
+    st.set_page_config(
+        page_title="Project Echo",
+        page_icon="◈",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
+    inject_futuristic_css()
+    init_session_state()
+    api_key = resolve_api_key()
+
+    # Hero Banner
+    st.markdown(f"""
+    <div class="echo-hero">
+      <div class="hero-brand">{SVG_ICONS['brain']}<h1 class="echo-title">Project Echo</h1></div>
+      <p class="echo-subtitle">Search organizational memory, upload new context, surface forgotten solutions, and audit every decision with live vector intelligence.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Interactive Neural Constellation Mesh Strip
+    render_neural_constellation_banner(st.session_state.memory)
+
+    # Top Search / Ask Echo Hub
+    render_top_search_hub(api_key)
+
+    # Full-Width Upload & Ingestion Hub
+    render_wide_ingestion_hub(api_key)
+
+    # Automatic Proactive Echo Alerts (on latest upload)
+    if st.session_state.latest_alerts:
+        st.markdown("### ◈ Proactive Echo Alerts (from your latest upload)")
+        render_echo_alerts(st.session_state.latest_alerts)
+
+    # 4 Animated KPI Cards
+    render_kpi_strip(st.session_state.memory)
+
+    # Main Centered Navigation Tabs
+    total_docs = len(st.session_state.memory)
+    tab_radar, tab_decisions, tab_analytics, tab_graph, tab_memory = st.tabs([
+        "◈ Forgotten Radar",
+        "◈ Decision Ledger",
+        "◈ Analytics",
+        "◈ Knowledge Graph",
+        f"◈ Memory Bank ({total_docs})",
+    ])
+
+    with tab_radar:
+        render_radar_tab(api_key)
+    with tab_decisions:
+        render_decision_ledger_tab()
+    with tab_analytics:
+        render_analytics_tab()
+    with tab_graph:
+        render_graph_tab()
+    with tab_memory:
+        render_memory_bank_tab()
+
+if __name__ == "__main__":
+    main()

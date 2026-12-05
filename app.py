@@ -421,4 +421,575 @@ def render_analytics_charts(memory_records):
               plugins: {{ legend: {{ position: 'top', labels: {{ usePointStyle: true }} }} }},
               scales: {{
                 y: {{ beginAtZero: true, ticks: {{ stepSize: 1 }} }},
-                x: {{ grid: {{ display: false }}
+                x: {{ grid: {{ display: false }} }}
+              }}
+            }}
+          }});
+        </script>
+      </body>
+    </html>
+    """
+    components.html(html, height=585)
+
+
+def render_knowledge_graph(memory_records):
+    nodes = []
+    edges = []
+    seen_nodes = set()
+
+    for rec in memory_records:
+        doc_id = rec["id"]
+        if doc_id not in seen_nodes:
+            nodes.append({
+                "id": doc_id,
+                "label": f"{doc_id}\n{rec['title'][:22]}",
+                "title": f"{rec['title']} ({rec['source_type']})",
+                "color": {"background": "#7C3AED", "border": "#C4B5FD"},
+                "shape": "box",
+                "font": {"color": "#ffffff", "face": "Plus Jakarta Sans, sans-serif"},
+            })
+            seen_nodes.add(doc_id)
+
+        for ent in rec.get("entities", []):
+            ent_id = f"ent:{ent}"
+            if ent_id not in seen_nodes:
+                nodes.append({
+                    "id": ent_id,
+                    "label": ent,
+                    "color": {"background": "#06B6D4", "border": "#67E8F9"},
+                    "shape": "ellipse",
+                    "font": {"color": "#060913", "face": "Plus Jakarta Sans, sans-serif", "bold": True},
+                })
+                seen_nodes.add(ent_id)
+            edges.append({"from": doc_id, "to": ent_id, "label": "mentions"})
+
+        for tag in rec.get("tags", []):
+            tag_id = f"tag:{tag}"
+            if tag_id not in seen_nodes:
+                nodes.append({
+                    "id": tag_id,
+                    "label": f"#{tag}",
+                    "color": {"background": "#F59E0B", "border": "#FDE68A"},
+                    "shape": "dot",
+                    "size": 12,
+                    "font": {"color": "#F8FAFC", "face": "Plus Jakarta Sans, sans-serif"},
+                })
+                seen_nodes.add(tag_id)
+            edges.append({"from": doc_id, "to": tag_id, "dashes": True})
+
+    html = f"""
+    <html>
+      <head>
+        <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+        <style>
+          body {{ margin: 0; background: transparent; }}
+          #graph {{
+            width: 100%;
+            height: 520px;
+            background: radial-gradient(circle at 50% 20%, #151B33 0%, #070A14 100%);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            box-shadow: inset 0 0 40px rgba(6, 182, 212, 0.08);
+          }}
+        </style>
+      </head>
+      <body>
+        <div id="graph"></div>
+        <script>
+          const nodes = new vis.DataSet({json.dumps(nodes)});
+          const edges = new vis.DataSet({json.dumps(edges)});
+          const container = document.getElementById("graph");
+          const data = {{ nodes, edges }};
+          const options = {{
+            physics: {{ stabilization: true }},
+            interaction: {{ hover: true }},
+            edges: {{
+              color: {{ color: "rgba(148, 163, 184, 0.42)", highlight: "#22D3EE" }},
+              font: {{ size: 10, color: "#94A3B8" }},
+              smooth: true
+            }}
+          }};
+          new vis.Network(container, data, options);
+        </script>
+      </body>
+    </html>
+    """
+    components.html(html, height=540)
+
+
+# --- Page Setup & Obsidian Aurora Glass Theme ---
+st.set_page_config(page_title="Project Echo", page_icon="🧠", layout="wide")
+
+st.markdown("""
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+  html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+  }
+
+  .stApp {
+    background:
+      radial-gradient(circle at 12% 8%, rgba(139, 92, 246, 0.18) 0%, transparent 36%),
+      radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.16) 0%, transparent 34%),
+      radial-gradient(circle at 50% 95%, rgba(236, 72, 153, 0.10) 0%, transparent 40%),
+      #060913;
+    color: #E2E8F0;
+  }
+
+  [data-testid="stSidebar"] {
+    background: linear-gradient(180deg, rgba(13, 18, 34, 0.96) 0%, rgba(7, 10, 20, 0.98) 100%);
+    border-right: 1px solid rgba(139, 92, 246, 0.22);
+  }
+
+  .block-container {
+    padding-top: 1.8rem;
+    padding-bottom: 3rem;
+    max-width: 1180px;
+  }
+
+  /* Hero Banner */
+  .echo-hero {
+    position: relative;
+    padding: 1.7rem 2rem;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.18) 0%, rgba(6, 182, 212, 0.12) 55%, rgba(236, 72, 153, 0.10) 100%);
+    border: 1px solid rgba(167, 139, 250, 0.32);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    margin-bottom: 1.3rem;
+  }
+  .echo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #67E8F9;
+    background: rgba(6, 182, 212, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    padding: 0.28rem 0.78rem;
+    border-radius: 999px;
+    margin-bottom: 0.7rem;
+  }
+  .echo-title {
+    font-size: 2.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+    background: linear-gradient(90deg, #FFFFFF 0%, #C4B5FD 45%, #22D3EE 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .echo-subtitle {
+    color: #CBD5E1;
+    font-size: 0.98rem;
+    margin: 0.4rem 0 0 0;
+  }
+
+  /* 4-Card KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+  .kpi-card {
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 16px;
+    padding: 1.05rem 1.25rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(167, 139, 250, 0.45);
+  }
+  .kpi-top-v { border-top: 3px solid #8B5CF6; }
+  .kpi-top-c { border-top: 3px solid #06B6D4; }
+  .kpi-top-e { border-top: 3px solid #10B981; }
+  .kpi-top-a { border-top: 3px solid #F59E0B; }
+  .kpi-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94A3B8;
+  }
+  .kpi-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    margin-top: 0.25rem;
+    color: #F8FAFC;
+  }
+
+  /* Glass Pill Tabs */
+  .stTabs [data-baseweb="tab-list"] {
+    gap: 0.45rem;
+    background: rgba(15, 23, 42, 0.72);
+    padding: 0.4rem;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    margin-bottom: 1rem;
+  }
+  .stTabs [data-baseweb="tab"] {
+    border-radius: 10px;
+    padding: 0.5rem 1.05rem;
+    color: #94A3B8;
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+  .stTabs [aria-selected="true"] {
+    background: linear-gradient(90deg, #8B5CF6 0%, #06B6D4 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.38);
+  }
+  .stTabs [data-baseweb="tab-highlight"] { display: none; }
+
+  /* Buttons */
+  .stButton > button {
+    border-radius: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(167, 139, 250, 0.38);
+    background: linear-gradient(90deg, #7C3AED 0%, #2563EB 100%);
+    color: #FFFFFF;
+    transition: all 0.2s ease;
+  }
+  .stButton > button:hover {
+    border-color: #22D3EE;
+    box-shadow: 0 0 22px rgba(6, 182, 212, 0.38);
+    transform: translateY(-1px);
+  }
+
+  /* Fancy Echo Alert Cards */
+  .echo-alert {
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.85rem;
+    backdrop-filter: blur(10px);
+  }
+  .alert-conflict {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-left: 4px solid #EF4444;
+  }
+  .alert-solution {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-left: 4px solid #F59E0B;
+  }
+  .alert-context {
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    border-left: 4px solid #06B6D4;
+  }
+  .echo-alert-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.45rem;
+  }
+  .echo-alert-pill {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+  }
+  .echo-alert-src {
+    font-weight: 700;
+    color: #F8FAFC;
+    font-size: 0.92rem;
+  }
+  .echo-alert-body {
+    color: #E2E8F0;
+    font-size: 0.93rem;
+    line-height: 1.5;
+  }
+
+  /* Expanders, Chat & Pills */
+  [data-testid="stExpander"] {
+    background: rgba(15, 23, 42, 0.58);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+    margin-bottom: 0.6rem;
+  }
+  [data-testid="stChatMessage"] {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 14px;
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 0.65rem;
+  }
+  .tag-pill {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #FDE68A;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    padding: 0.16rem 0.6rem;
+    border-radius: 999px;
+    margin-right: 0.35rem;
+    margin-top: 0.25rem;
+  }
+  .entity-pill {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #67E8F9;
+    background: rgba(6, 182, 212, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    padding: 0.16rem 0.6rem;
+    border-radius: 999px;
+    margin-right: 0.35rem;
+    margin-top: 0.25rem;
+  }
+</style>
+""", unsafe_allow_html=True)
+
+if "memory" not in st.session_state:
+    st.session_state.memory = load_memory()
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "latest_alerts" not in st.session_state:
+    st.session_state.latest_alerts = []
+if "pending_question" not in st.session_state:
+    st.session_state.pending_question = None
+if "radar_text" not in st.session_state:
+    st.session_state.radar_text = ""
+
+# --- Hero Banner + 4 KPI Cards ---
+total_docs = len(st.session_state.memory)
+total_decisions = sum(len(r.get("decisions", [])) for r in st.session_state.memory)
+unique_entities = len({e for r in st.session_state.memory for e in r.get("entities", [])})
+unique_tags = len({t for r in st.session_state.memory for t in r.get("tags", [])})
+
+st.markdown("""
+<div class="echo-hero">
+  <div class="echo-badge">✦ TRIVORA 2026 • AI Organizational Memory</div>
+  <h1 class="echo-title">Project Echo</h1>
+  <p class="echo-subtitle">Transform scattered meetings, incidents, and docs into a living semantic memory with proactive forgotten-knowledge alerts.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown(f"""
+<div class="kpi-grid">
+  <div class="kpi-card kpi-top-v">
+    <div class="kpi-label">Memory Records</div>
+    <div class="kpi-value">{total_docs}</div>
+  </div>
+  <div class="kpi-card kpi-top-c">
+    <div class="kpi-label">Decisions Tracked</div>
+    <div class="kpi-value">{total_decisions}</div>
+  </div>
+  <div class="kpi-card kpi-top-e">
+    <div class="kpi-label">Connected Entities</div>
+    <div class="kpi-value">{unique_entities}</div>
+  </div>
+  <div class="kpi-card kpi-top-a">
+    <div class="kpi-label">Topic Clusters</div>
+    <div class="kpi-value">{unique_tags}</div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
+# --- Sidebar: Setup + Ingestion ---
+with st.sidebar:
+    st.markdown("### ⚙️ Configuration")
+    default_key = os.getenv("GEMINI_API_KEY", "")
+    if not default_key:
+        try:
+            default_key = st.secrets.get("GEMINI_API_KEY", "")
+        except Exception:
+            default_key = ""
+    api_key = st.text_input(
+        "Gemini API Key",
+        type="password",
+        value=default_key,
+        help="Pre-loaded via Secrets on Cloud, or paste your own key from aistudio.google.com",
+    )
+
+    st.markdown("### 📥 Ingest Knowledge")
+    doc_title = st.text_input("Title", placeholder="e.g., Billing Service Timeout Note")
+    source_type = st.selectbox(
+        "Source Type", ["Meeting Transcript", "Incident Report", "Email", "Project Doc", "Quick Note"]
+    )
+    uploaded = st.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])
+    pasted_text = st.text_area("Or paste text directly", height=120)
+
+    if st.button("✨ Save & Analyze Memory", use_container_width=True):
+        content = extract_text_from_upload(uploaded) if uploaded else pasted_text.strip()
+        if not doc_title.strip() or not content:
+            st.warning("Please enter a title and upload a file or paste text.")
+        else:
+            new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
+            extracted = {"summary": content[:150], "decisions": [], "entities": [], "tags": []}
+            alerts = []
+            vec = None
+
+            if api_key:
+                with st.spinner("Extracting knowledge, indexing vector, & checking Echo Alerts..."):
+                    client = genai.Client(api_key=api_key)
+                    extracted = extract_knowledge_units(client, doc_title.strip(), content)
+                    vec = get_embedding(client, f"{doc_title.strip()}\n{content}")
+                    alerts = discover_forgotten_knowledge(
+                        client, f"Title: {doc_title.strip()}\n{content}", st.session_state.memory
+                    )
+
+            st.session_state.memory.append(
+                {
+                    "id": new_id,
+                    "title": doc_title.strip(),
+                    "source_type": source_type,
+                    "date": datetime.now().strftime("%Y-%m-%d"),
+                    "content": content,
+                    "summary": extracted.get("summary", ""),
+                    "decisions": extracted.get("decisions", []),
+                    "entities": extracted.get("entities", []),
+                    "tags": extracted.get("tags", []),
+                    "embedding": vec,
+                }
+            )
+            save_memory(st.session_state.memory)
+            st.session_state.latest_alerts = alerts
+            st.success(f"Saved as {new_id}!")
+            st.rerun()
+
+if st.session_state.latest_alerts:
+    st.markdown("### 🔔 Proactive Echo Alerts (from your latest upload)")
+    render_echo_alerts(st.session_state.latest_alerts)
+
+# --- Main Area Tabs ---
+tab_chat, tab_radar, tab_analytics, tab_graph, tab_memory = st.tabs([
+    "💬 Ask Echo",
+    "⚡ Forgotten Knowledge Radar",
+    "📊 Analytics & Insights",
+    "🕸️ Knowledge Graph",
+    f"📚 Memory Bank ({total_docs})",
+])
+
+with tab_chat:
+    # One-click starter questions for smooth demos
+    c1, c2, c3 = st.columns(3)
+    if c1.button("🔐 Why did we switch to JWTs?", use_container_width=True):
+        st.session_state.pending_question = "Why did we switch to JWTs?"
+        st.rerun()
+    if c2.button("🔥 How did we fix 504 timeouts?", use_container_width=True):
+        st.session_state.pending_question = "How did we fix checkout API 504 timeouts before?"
+        st.rerun()
+    if c3.button("📉 Legacy analytics vendor status?", use_container_width=True):
+        st.session_state.pending_question = "Why did we pause the legacy analytics vendor?"
+        st.rerun()
+
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+
+    typed_q = st.chat_input("Ask anything across your organization's memory...")
+    question = st.session_state.pending_question or typed_q
+    st.session_state.pending_question = None
+
+    if question:
+        if not api_key:
+            st.error("Add your Gemini API key in the sidebar first.")
+        else:
+            st.session_state.messages.append({"role": "user", "content": question})
+            with st.chat_message("user"):
+                st.markdown(question)
+
+            with st.chat_message("assistant"):
+                with st.spinner("Running semantic search & generating grounded answer..."):
+                    client = genai.Client(api_key=api_key)
+                    answer, ranked = ask_echo(client, question, st.session_state.memory, st.session_state.messages)
+                    st.markdown(answer)
+                    with st.expander("🔍 Semantic Retrieval Scores"):
+                        for rec, score in ranked:
+                            score_txt = f"{score:.2f}" if score is not None else "fallback"
+                            st.write(f"- **[{rec['id']}] {rec['title']}** (similarity: `{score_txt}`)")
+            st.session_state.messages.append({"role": "assistant", "content": answer})
+
+with tab_radar:
+    st.markdown("### ⚡ Proactive Forgotten Knowledge & Conflict Radar")
+    st.caption("Describe what your team is currently debugging or proposing—Echo automatically surfaces forgotten fixes and flags conflicting past decisions.")
+
+    p1, p2 = st.columns(2)
+    if p1.button("🧪 Load Demo: 504 Timeout + Cookie Conflict", use_container_width=True):
+        st.session_state.radar_text = (
+            "Our new Billing API is throwing 504 timeouts under heavy load, "
+            "and our team is proposing we switch back to session cookies for login."
+        )
+        st.rerun()
+    if p2.button("🧪 Load Demo: Analytics Pipeline Proposal", use_container_width=True):
+        st.session_state.radar_text = (
+            "Marketing wants to renew our legacy analytics vendor contract to store next quarter's event logs."
+        )
+        st.rerun()
+
+    current_work = st.text_area(
+        "Current Team Activity / Issue / Proposal",
+        value=st.session_state.radar_text,
+        placeholder="Describe an ongoing problem, proposal, or architecture discussion...",
+        height=110,
+    )
+    if st.button("🔎 Scan Organizational Memory", type="primary"):
+        st.session_state.radar_text = current_work
+        if not api_key:
+            st.error("Add your Gemini API key in the sidebar first.")
+        elif not current_work.strip():
+            st.warning("Describe a current issue or proposal first.")
+        else:
+            with st.spinner("Scanning historical memory for forgotten solutions & conflicts..."):
+                client = genai.Client(api_key=api_key)
+                found = discover_forgotten_knowledge(client, current_work.strip(), st.session_state.memory)
+            if not found:
+                st.success("No forgotten solutions or conflicting past decisions found for this topic.")
+            else:
+                render_echo_alerts(found)
+
+with tab_analytics:
+    st.markdown("### 📊 Knowledge Analytics & Coverage")
+    st.caption("Real-time breakdown of organizational memory sources, top entities, and decision velocity.")
+    render_analytics_charts(st.session_state.memory)
+
+with tab_graph:
+    st.markdown("### 🕸️ Organizational Knowledge Graph")
+    st.caption("🟣 Violet = Documents  •  🔵 Cyan = People / Systems / Teams  •  🟡 Amber = Topic Tags (drag & zoom to explore)")
+    render_knowledge_graph(st.session_state.memory)
+
+with tab_memory:
+    f1, f2 = st.columns([2, 1])
+    search_q = f1.text_input("Filter memory bank", placeholder="Search titles, summaries, tags, or content...")
+    all_types = ["All Types"] + sorted({r.get("source_type", "Other") for r in st.session_state.memory})
+    type_filter = f2.selectbox("Filter by source", all_types)
+
+    filtered = [
+        r for r in reversed(st.session_state.memory)
+        if (type_filter == "All Types" or r.get("source_type") == type_filter)
+        and (
+            not search_q.strip()
+            or search_q.lower() in f"{r.get('title','')} {r.get('content','')} {r.get('summary','')} {' '.join(r.get('tags',[]))}".lower()
+        )
+    ]
+
+    if not filtered:
+        st.info("No memory records match your filter.")
+    for rec in filtered:
+        with st.expander(f"[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}"):
+            if rec.get("summary"):
+                st.markdown(f"**AI Summary:** {rec['summary']}")
+            if rec.get("decisions"):
+                st.markdown("**Key Decisions:** " + " • ".join(rec["decisions"]))
+            if rec.get("entities"):
+                ent_html = "".join(f'<span class="entity-pill">{e}</span>' for e in rec["entities"])
+                st.markdown(ent_html, unsafe_allow_html=True)
+            if rec.get("tags"):
+                tag_html = "".join(f'<span class="tag-pill">#{t}</span>' for t in rec["tags"])
+                st.markdown(tag_html, unsafe_allow_html=True)
+            st.markdown("---")
+            st.write(rec["content"])

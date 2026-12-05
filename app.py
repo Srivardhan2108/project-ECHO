@@ -298,6 +298,11 @@ def render_analytics_charts(memory_records):
             border-radius: 16px;
             padding: 18px 22px;
             box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+            transition: border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+          }}
+          .card:hover {{
+            border-color: rgba(0, 229, 255, 0.55);
+            transform: translateY(-2px);
           }}
           .card-title {{
             font-family: 'Space Grotesk', sans-serif;
@@ -331,6 +336,7 @@ def render_analytics_charts(memory_records):
         <script>
           Chart.defaults.color = '#94A3B8';
           Chart.defaults.borderColor = 'rgba(56, 189, 248, 0.10)';
+          Chart.defaults.animation = {{ duration: 1100, easing: 'easeOutQuart' }};
 
           new Chart(document.getElementById('sourceChart'), {{
             type: 'doughnut',
@@ -341,7 +347,7 @@ def render_analytics_charts(memory_records):
                 backgroundColor: ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8', '#818CF8', '#2DD4BF', '#F472B6'],
                 borderColor: '#030712',
                 borderWidth: 3,
-                hoverOffset: 9
+                hoverOffset: 10
               }}]
             }},
             options: {{
@@ -399,7 +405,7 @@ def render_analytics_charts(memory_records):
                   borderColor: '#00E5FF',
                   backgroundColor: grad1,
                   fill: true,
-                  tension: 0.4,
+                  tension: 0.42,
                   pointRadius: 5,
                   pointBackgroundColor: '#A5F3FC'
                 }},
@@ -409,7 +415,7 @@ def render_analytics_charts(memory_records):
                   borderColor: '#E879F9',
                   backgroundColor: grad2,
                   fill: true,
-                  tension: 0.4,
+                  tension: 0.42,
                   pointRadius: 5,
                   pointBackgroundColor: '#F5D0FE'
                 }}
@@ -500,12 +506,15 @@ def render_knowledge_graph(memory_records):
           const container = document.getElementById("graph");
           const data = {{ nodes, edges }};
           const options = {{
-            physics: {{ stabilization: true }},
+            physics: {{
+              stabilization: true,
+              barnesHut: {{ springLength: 135, damping: 0.25 }}
+            }},
             interaction: {{ hover: true }},
             edges: {{
               color: {{ color: "rgba(56, 189, 248, 0.34)", highlight: "#00E5FF" }},
               font: {{ size: 10, color: "#94A3B8" }},
-              smooth: true
+              smooth: {{ type: "dynamic" }}
             }}
           }};
           new vis.Network(container, data, options);
@@ -516,7 +525,7 @@ def render_knowledge_graph(memory_records):
     components.html(html, height=540)
 
 
-# --- Page Setup: Pitch-Black Electric Cyan & Cobalt Theme ---
+# --- Page Setup: Futuristic Pitch-Black Electric Cyan Theme ---
 st.set_page_config(
     page_title="Project Echo",
     page_icon="✦",
@@ -532,14 +541,25 @@ st.markdown("""
     font-family: 'Inter', sans-serif !important;
   }
 
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
+  /* Silky GPU-accelerated futuristic keyframes */
+  @keyframes springReveal {
+    0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); filter: blur(4px); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
   }
-  @keyframes shimmerBorder {
-    0% { border-color: rgba(0, 229, 255, 0.28); }
-    50% { border-color: rgba(59, 130, 246, 0.65); }
-    100% { border-color: rgba(0, 229, 255, 0.28); }
+  @keyframes holoSweep {
+    0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+    20%  { opacity: 0.45; }
+    50%  { opacity: 0.25; }
+    100% { transform: translateX(260%) skewX(-24deg); opacity: 0; }
+  }
+  @keyframes textFlow {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes borderBreathe {
+    0%, 100% { border-color: rgba(0, 229, 255, 0.28); box-shadow: 0 20px 55px rgba(0, 0, 0, 0.8), 0 0 24px rgba(0, 229, 255, 0.08); }
+    50%      { border-color: rgba(59, 130, 246, 0.65); box-shadow: 0 24px 65px rgba(0, 0, 0, 0.85), 0 0 38px rgba(0, 229, 255, 0.18); }
   }
 
   .stApp {
@@ -562,54 +582,81 @@ st.markdown("""
     margin: 0 auto;
   }
 
-  /* Compact Dark Hero */
+  /* Futuristic Holographic Hero */
   .echo-hero {
+    position: relative;
+    overflow: hidden;
     text-align: center;
-    padding: 1.3rem 1.8rem;
-    border-radius: 20px;
-    background: linear-gradient(135deg, rgba(0, 229, 255, 0.10), rgba(5, 10, 18, 0.96), rgba(59, 130, 246, 0.12));
-    animation: shimmerBorder 6s ease-in-out infinite, fadeUp 0.5s ease both;
+    padding: 1.45rem 1.8rem;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.09), rgba(5, 10, 18, 0.96), rgba(59, 130, 246, 0.11));
     border: 1px solid rgba(0, 229, 255, 0.30);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
-    margin-bottom: 1rem;
+    animation: springReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) both, borderBreathe 7s ease-in-out infinite;
+    margin-bottom: 1.05rem;
+    will-change: transform, opacity;
+  }
+  .echo-hero::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 38%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.18), transparent);
+    animation: holoSweep 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    pointer-events: none;
   }
   .echo-title {
     font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 2.45rem;
+    font-size: 2.55rem;
     font-weight: 700;
     letter-spacing: -0.03em;
     margin: 0;
-    background: linear-gradient(90deg, #FFFFFF 0%, #67E8F9 48%, #3B82F6 95%);
+    background: linear-gradient(90deg, #FFFFFF 0%, #67E8F9 35%, #3B82F6 68%, #E879F9 100%);
+    background-size: 220% auto;
+    animation: textFlow 9s ease infinite;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   .echo-subtitle {
     color: #94A3B8;
-    font-size: 0.94rem;
-    margin: 0.35rem auto 0 auto;
-    max-width: 640px;
+    font-size: 0.95rem;
+    margin: 0.38rem auto 0 auto;
+    max-width: 650px;
   }
 
-  /* 4-Card KPI Strip */
+  /* Magnetic Focus Glow on Inputs */
+  input, textarea, [data-baseweb="select"] > div {
+    transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+  input:focus, textarea:focus {
+    box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.65), 0 0 22px rgba(0, 229, 255, 0.22) !important;
+  }
+
+  /* 4-Card KPI Strip with Staggered Spring Motion */
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 0.85rem;
-    margin: 1rem 0 1.2rem 0;
-    animation: fadeUp 0.65s ease both;
+    gap: 0.9rem;
+    margin: 1rem 0 1.25rem 0;
   }
   .kpi-card {
     background: rgba(6, 12, 22, 0.92);
     border: 1px solid rgba(0, 229, 255, 0.16);
-    border-radius: 14px;
-    padding: 0.85rem 1rem;
+    border-radius: 15px;
+    padding: 0.9rem 1rem;
     text-align: center;
-    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    opacity: 0;
+    animation: springReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease, box-shadow 0.45s ease;
+    will-change: transform;
   }
+  .kpi-card:nth-child(1) { animation-delay: 0.06s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.14s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.22s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.30s; }
   .kpi-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(0, 229, 255, 0.62);
-    box-shadow: 0 10px 24px rgba(0, 229, 255, 0.16);
+    transform: translate3d(0, -5px, 0) scale(1.015);
+    border-color: rgba(0, 229, 255, 0.65);
+    box-shadow: 0 14px 32px rgba(0, 229, 255, 0.18);
   }
   .kpi-top-c { border-top: 2.5px solid #00E5FF; }
   .kpi-top-b { border-top: 2.5px solid #3B82F6; }
@@ -624,7 +671,7 @@ st.markdown("""
   }
   .kpi-value {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.65rem;
+    font-size: 1.7rem;
     font-weight: 700;
     margin-top: 0.15rem;
     color: #FFFFFF;
@@ -642,32 +689,42 @@ st.markdown("""
   }
   .stTabs [data-baseweb="tab"] {
     border-radius: 10px;
-    padding: 0.48rem 1rem;
+    padding: 0.48rem 1.05rem;
     color: #94A3B8;
     font-weight: 600;
     font-size: 0.86rem;
-    transition: all 0.2s ease;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .stTabs [data-baseweb="tab"]:hover {
+    color: #E0F2FE;
+    background: rgba(0, 229, 255, 0.08);
   }
   .stTabs [aria-selected="true"] {
     background: linear-gradient(90deg, #0284C7 0%, #06B6D4 65%, #3B82F6 130%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 4px 18px rgba(0, 229, 255, 0.36);
+    box-shadow: 0 4px 20px rgba(0, 229, 255, 0.38);
   }
   .stTabs [data-baseweb="tab-highlight"] { display: none; }
 
-  /* Buttons */
+  /* Silky Spring Buttons */
   .stButton > button {
+    position: relative;
+    overflow: hidden;
     border-radius: 11px;
     font-weight: 600;
     border: 1px solid rgba(0, 229, 255, 0.42);
     background: linear-gradient(90deg, #0369A1 0%, #0891B2 100%);
     color: #FFFFFF;
-    transition: all 0.2s ease;
+    transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.38s ease, border-color 0.38s ease;
+    will-change: transform;
   }
   .stButton > button:hover {
     border-color: #67E8F9;
-    box-shadow: 0 0 22px rgba(0, 229, 255, 0.45);
-    transform: translateY(-1px);
+    box-shadow: 0 8px 26px rgba(0, 229, 255, 0.42);
+    transform: translate3d(0, -2px, 0) scale(1.01);
+  }
+  .stButton > button:active {
+    transform: translate3d(0, 0, 0) scale(0.985);
   }
 
   /* Echo Alert Cards */
@@ -675,8 +732,10 @@ st.markdown("""
     border-radius: 14px;
     padding: 1rem 1.25rem;
     margin-bottom: 0.85rem;
-    animation: fadeUp 0.4s ease both;
+    animation: springReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   }
+  .echo-alert:hover { transform: translateX(4px); }
   .alert-conflict {
     background: rgba(232, 121, 249, 0.11);
     border: 1px solid rgba(232, 121, 249, 0.45);
@@ -717,6 +776,11 @@ st.markdown("""
     border: 1px solid rgba(0, 229, 255, 0.20);
     border-radius: 13px;
     margin-bottom: 0.65rem;
+    transition: border-color 0.35s ease, box-shadow 0.35s ease;
+  }
+  [data-testid="stExpander"]:hover {
+    border-color: rgba(0, 229, 255, 0.44);
+    box-shadow: 0 8px 24px rgba(0, 229, 255, 0.08);
   }
   [data-testid="stChatMessage"] {
     background: rgba(6, 12, 22, 0.90);
@@ -724,7 +788,7 @@ st.markdown("""
     border-radius: 13px;
     padding: 0.85rem 1.1rem;
     margin-bottom: 0.6rem;
-    animation: fadeUp 0.35s ease both;
+    animation: springReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .tag-pill {
     display: inline-block;
@@ -737,6 +801,7 @@ st.markdown("""
     border-radius: 999px;
     margin-right: 0.35rem;
     margin-top: 0.25rem;
+    transition: transform 0.25s ease;
   }
   .entity-pill {
     display: inline-block;
@@ -749,7 +814,9 @@ st.markdown("""
     border-radius: 999px;
     margin-right: 0.35rem;
     margin-top: 0.25rem;
+    transition: transform 0.25s ease;
   }
+  .tag-pill:hover, .entity-pill:hover { transform: translateY(-1px); }
 </style>
 """, unsafe_allow_html=True)
 

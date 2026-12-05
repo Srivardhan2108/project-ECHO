@@ -2037,8 +2037,8 @@ def render_graph_tab() -> None:
     st.caption("Deep Navy = Documents  •  Indigo = People / Systems / Teams  •  Royal Violet = Topic Tags (drag, hover, & zoom)")
     render_knowledge_graph(st.session_state.memory, mode=graph_mode)
 
-def render_memory_bank_tab() -> None:
-    """Renders the searchable, filterable Memory Bank with rich metadata badges."""
+def render_memory_bank_tab(api_key: str = "") -> None:
+    """Renders the searchable, filterable Memory Bank with inline Edit and Delete controls."""
     f1, f2, f3 = st.columns([2.2, 1.1, 0.9])
     search_q = f1.text_input("Filter memory bank", placeholder="Search titles, summaries, entities, tags, or content...")
     all_types = ["All Types"] + sorted({r.get("source_type", "Other") for r in st.session_state.memory})
@@ -2066,28 +2066,85 @@ def render_memory_bank_tab() -> None:
         st.info("No memory records match your current filters.")
         return
 
+    editing_id = st.session_state.get("editing_record_id")
+
     for rec in filtered:
+        rec_id = rec["id"]
         risk = rec.get("risk_level", "Low")
         risk_cls = "risk-high" if risk == "High" else ("risk-medium" if risk == "Medium" else "risk-low")
+
         with st.expander(
-            f"[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}  •  {rec.get('owner', 'Unassigned')}"
+            f"[{rec_id}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}  •  {rec.get('owner', 'Unassigned')}",
+            expanded=(editing_id == rec_id),
         ):
-            st.markdown(
-                f"**Risk Level:** <span class='{risk_cls}'>{risk}</span>  |  **Owner:** {rec.get('owner', 'Unassigned')}",
-                unsafe_allow_html=True,
-            )
-            if rec.get("summary"):
-                st.markdown(f"**AI Summary:** {rec['summary']}")
-            if rec.get("decisions"):
-                st.markdown("**Key Decisions:** " + " • ".join(rec["decisions"]))
-            if rec.get("entities"):
-                ent_html = "".join(f'<span class="entity-pill">{e}</span>' for e in rec["entities"])
-                st.markdown(ent_html, unsafe_allow_html=True)
-            if rec.get("tags"):
-                tag_html = "".join(f'<span class="tag-pill">#{t}</span>' for t in rec["tags"])
-                st.markdown(tag_html, unsafe_allow_html=True)
-            st.markdown("---")
-            st.write(rec["content"])
+            if editing_id == rec_id:
+                st.markdown("#### Edit Record")
+                e1, e2, e3 = st.columns([2, 1.1, 0.9])
+                new_title = e1.text_input("Title", value=rec.get("title", ""), key=f"edit_title_{rec_id}")
+                curr_type = rec.get("source_type", SOURCE_TYPES[0])
+                type_idx = SOURCE_TYPES.index(curr_type) if curr_type in SOURCE_TYPES else 0
+                new_type = e2.selectbox("Source Type", SOURCE_TYPES, index=type_idx, key=f"edit_type_{rec_id}")
+                new_owner = e3.text_input("Owner", value=rec.get("owner", "Unassigned"), key=f"edit_owner_{rec_id}")
+
+                new_summary = st.text_input("Summary", value=rec.get("summary", ""), key=f"edit_sum_{rec_id}")
+                new_content = st.text_area("Content", value=rec.get("content", ""), height=130, key=f"edit_cnt_{rec_id}")
+
+                sc1, sc2, _ = st.columns([1, 1, 2.5])
+                if sc1.button("Save Changes", key=f"save_edit_{rec_id}", use_container_width=True):
+                    for item in st.session_state.memory:
+                        if item["id"] == rec_id:
+                            item["title"] = new_title.strip() or item["title"]
+                            item["source_type"] = new_type
+                            item["owner"] = new_owner.strip() or "Unassigned"
+                            item["summary"] = new_summary.strip()
+                            item["content"] = new_content.strip()
+                            item["embedding"] = None  # Refresh vector on next retrieval
+                            if api_key:
+                                try:
+                                    client = genai.Client(api_key=api_key)
+                                    item["embedding"] = get_embedding(client, f"{item['title']}\n{item['content']}")
+                                except Exception:
+                                    pass
+                            break
+                    save_memory(st.session_state.memory)
+                    st.session_state.editing_record_id = None
+                    st.success(f"Updated {rec_id}!")
+                    st.rerun()
+
+                if sc2.button("Cancel", key=f"cancel_edit_{rec_id}", use_container_width=True):
+                    st.session_state.editing_record_id = None
+                    st.rerun()
+            else:
+                st.markdown(
+                    f"**Risk Level:** <span class='{risk_cls}'>{risk}</span>  |  **Owner:** {rec.get('owner', 'Unassigned')}",
+                    unsafe_allow_html=True,
+                )
+                if rec.get("summary"):
+                    st.markdown(f"**AI Summary:** {rec['summary']}")
+                if rec.get("decisions"):
+                    st.markdown("**Key Decisions:** " + " • ".join(rec["decisions"]))
+                if rec.get("entities"):
+                    ent_html = "".join(f'<span class="entity-pill">{e}</span>' for e in rec["entities"])
+                    st.markdown(ent_html, unsafe_allow_html=True)
+                if rec.get("tags"):
+                    tag_html = "".join(f'<span class="tag-pill">#{t}</span>' for t in rec["tags"])
+                    st.markdown(tag_html, unsafe_allow_html=True)
+                st.markdown("---")
+                st.write(rec["content"])
+
+                ac1, ac2, _ = st.columns([0.85, 0.85, 3.3])
+                if ac1.button("✎ Edit", key=f"btn_edit_{rec_id}", use_container_width=True):
+                    st.session_state.editing_record_id = rec_id
+                    st.rerun()
+                if ac2.button("✕ Delete", key=f"btn_del_{rec_id}", use_container_width=True):
+                    st.session_state.memory = [m for m in st.session_state.memory if m["id"] != rec_id]
+                    save_memory(st.session_state.memory)
+                    if st.session_state.get("editing_record_id") == rec_id:
+                        st.session_state.editing_record_id = None
+                    st.success(f"Deleted {rec_id}.")
+                    st.rerun()
+
+
 # =============================================================================
 # 11. APPLICATION ENTRYPOINT
 # =============================================================================
@@ -2240,7 +2297,7 @@ def main() -> None:
     with tab_graph:
         render_graph_tab()
     with tab_memory:
-        render_memory_bank_tab()
+        render_memory_bank_tab(api_key)
 
 if __name__ == "__main__":
     main()

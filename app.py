@@ -338,7 +338,7 @@ def render_analytics_charts(memory_records):
               labels: {json.dumps(src_labels)},
               datasets: [{{
                 data: {json.dumps(src_vals)},
-                backgroundColor: ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8', '#818CF8'],
+                backgroundColor: ['#00E5FF', '#3B82F6', '#E879F9', '#38BDF8', '#818CF8', '#2DD4BF', '#F472B6'],
                 borderColor: '#030712',
                 borderWidth: 3,
                 hoverOffset: 9
@@ -841,7 +841,21 @@ with st.expander("📥 Upload or Paste New Organizational Memory", expanded=True
     c_title, c_type = st.columns([2.2, 1])
     doc_title = c_title.text_input("Title", placeholder="e.g., Billing Service Incident - Dec 2026")
     source_type = c_type.selectbox(
-        "Source Type", ["Meeting Transcript", "Incident Report", "Email", "Project Doc", "Quick Note"]
+        "Source Type",
+        [
+            "Meeting Transcript",
+            "Incident Report",
+            "Architecture Decision (ADR)",
+            "Technical Spec / RFC",
+            "Email",
+            "Slack / Chat Thread",
+            "Project Doc",
+            "Sprint Retrospective",
+            "Research / Audit Report",
+            "Policy / SOP",
+            "Client Feedback",
+            "Quick Note",
+        ],
     )
     c_file, c_text = st.columns([1, 1.8])
     uploaded = c_file.file_uploader("Upload .txt, .md, or .pdf", type=["txt", "md", "pdf"])

@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import urllib.parse
 from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -38,6 +39,8 @@ MODEL_NAME = "gemini-3.5-flash-lite"
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMS = 768
 DEFAULT_API_KEY = ""  # Keep empty on public GitHub; store real key in Streamlit Secrets
+PUBLIC_APP_URL = "https://project-echo-gpc9qqvpp3oqbymppnjahn.streamlit.app"
+GITHUB_REPO_URL = "https://github.com/Srivardhan2108/project-ECHO"
 
 SOURCE_TYPES: List[str] = [
     "Meeting Transcript",
@@ -1780,8 +1783,12 @@ def init_session_state() -> None:
         st.session_state.show_uploader = False
     if "theme_choice" not in st.session_state:
         st.session_state.theme_choice = "Dark"
+    if "show_share" not in st.session_state:
+        st.session_state.show_share = False
     if "nav_page" not in st.session_state:
-        st.session_state.nav_page = "Forgotten Radar"
+        qp_page = st.query_params.get("page", "Forgotten Radar")
+        valid_pages = {"Ask Echo", "Forgotten Radar", "Decision Ledger", "Analytics", "Knowledge Graph", "Memory Bank"}
+        st.session_state.nav_page = qp_page if qp_page in valid_pages else "Forgotten Radar"
 
 
 def get_silent_api_key() -> str:
@@ -1838,6 +1845,11 @@ def render_sidebar(api_key: str) -> Tuple[str, str]:
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
         if st.button("＋  Add Memory", key="nav_add_memory", use_container_width=True):
             st.session_state.show_uploader = not st.session_state.show_uploader
+            st.session_state.show_share = False
+            st.rerun()
+        if st.button("↗  Share Workspace", key="nav_share_app", use_container_width=True):
+            st.session_state.show_share = not st.session_state.show_share
+            st.session_state.show_uploader = False
             st.rerun()
 
         st.markdown("---")
@@ -2048,6 +2060,64 @@ def render_wide_ingestion_hub(api_key: str) -> None:
         if b2.button("Close", use_container_width=True):
             st.session_state.show_uploader = False
             st.rerun()
+
+
+def render_share_panel() -> None:
+    """Renders an in-app Share Workspace panel with copyable deep links, QR code, and summary snippet."""
+    current_page = st.session_state.nav_page.split(" (")[0]
+    encoded_page = urllib.parse.quote(current_page)
+    deep_link = f"{PUBLIC_APP_URL}/?page={encoded_page}"
+    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={urllib.parse.quote(PUBLIC_APP_URL)}"
+
+    total_docs = len(st.session_state.memory)
+    total_decisions = sum(len(r.get("decisions", [])) for r in st.session_state.memory)
+    summary_snippet = (
+        f"Project Echo — Organizational Memory Workspace\n"
+        f"Live App: {PUBLIC_APP_URL}\n"
+        f"Active View ({current_page}): {deep_link}\n"
+        f"Snapshot: {total_docs} memory records, {total_decisions} tracked decisions.\n"
+        f"Source Repo: {GITHUB_REPO_URL}"
+    )
+
+    with st.expander("Share Project Echo Workspace", expanded=True):
+        left, right = st.columns([2.5, 1])
+        with left:
+            st.markdown("**Live Public App Link** *(click the copy icon on the right)*")
+            st.code(PUBLIC_APP_URL, language=None)
+
+            st.markdown(f"**Direct Link to `{current_page}` View**")
+            st.code(deep_link, language=None)
+
+            st.markdown("**Ready-to-Paste Team / Judge Message**")
+            st.code(summary_snippet, language=None)
+
+            d1, d2, d3 = st.columns([1.2, 1.2, 0.8])
+            d1.download_button(
+                "Share Brief (.md)",
+                data=build_decision_brief_markdown(st.session_state.memory),
+                file_name="project_echo_brief.md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
+            d2.download_button(
+                "Share Snapshot (.json)",
+                data=build_clean_json_export(st.session_state.memory),
+                file_name="project_echo_snapshot.json",
+                mime="application/json",
+                use_container_width=True,
+            )
+            if d3.button("Close", key="close_share_panel", use_container_width=True):
+                st.session_state.show_share = False
+                st.rerun()
+
+        with right:
+            st.markdown("**Scan to Open on Phone**")
+            st.markdown(
+                f'<div style="background:#FFFFFF;padding:10px;border-radius:10px;display:inline-block;border:1px solid var(--border);">'
+                f'<img src="{qr_url}" width="150" height="150" alt="Project Echo QR Code"/></div>',
+                unsafe_allow_html=True,
+            )
+            st.caption("Judges can scan this QR live during your demo.")
 
 
 def render_ask_echo_view() -> None:
@@ -2519,6 +2589,10 @@ def main() -> None:
     # Multi-File Upload Panel (opens when "+ Add Memory" is clicked)
     if st.session_state.show_uploader:
         render_wide_ingestion_hub(api_key)
+
+    # Share Workspace Panel (opens when "Share Workspace" is clicked)
+    if st.session_state.show_share:
+        render_share_panel()
 
     # Proactive Echo Alerts from latest upload
     if st.session_state.latest_alerts:

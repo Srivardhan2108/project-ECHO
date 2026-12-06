@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import urllib.parse
 from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -38,6 +39,8 @@ MODEL_NAME = "gemini-3.5-flash-lite"
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMS = 768
 DEFAULT_API_KEY = ""  # Keep empty on public GitHub; store real key in Streamlit Secrets
+PUBLIC_APP_URL = "https://project-echo-gpc9qqvpp3oqbymppnjahn.streamlit.app"
+GITHUB_REPO_URL = "https://github.com/Srivardhan2108/project-ECHO"
 
 SOURCE_TYPES: List[str] = [
     "Meeting Transcript",
@@ -99,14 +102,14 @@ ROLE_PROFILES: Dict[str, Dict[str, str]] = {
 SVG_ICONS: Dict[str, str] = {
     "brain": (
         '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" '
-        'stroke="#6366F1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#10B981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3v1a3 3 0 0 0 1 5.83V18'
         'a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1.17A3 3 0 0 0 19 11v-1a3 3 0 0 0-3-3V6a4 4 0 0 0-4-4Z"/>'
         '<path d="M12 2v19"/><path d="M8 10h8"/><path d="M9 14h6"/></svg>'
     ),
     "docs": (
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
-        'stroke="#6366F1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#10B981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
         '<line x1="8" y1="13" x2="16" y2="13"/>'
         '<line x1="8" y1="17" x2="13" y2="17"/>'
@@ -114,14 +117,14 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "decision": (
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
-        'stroke="#2563EB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#64748B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         '<circle cx="12" cy="12" r="9"/>'
         '<path d="m9 12 2 2 4-4"/>'
         '</svg>'
     ),
     "nodes": (
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
-        'stroke="#8B5CF6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#10B981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         '<circle cx="18" cy="5" r="3"/>'
         '<circle cx="6" cy="12" r="3"/>'
         '<circle cx="18" cy="19" r="3"/>'
@@ -145,14 +148,14 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "shield": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
         '<path d="m9 12 2 2 4-4"/>'
         '</svg>'
     ),
     "alert": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>'
         '<line x1="12" y1="9" x2="12" y2="13"/>'
         '<line x1="12" y1="17" x2="12.01" y2="17"/>'
@@ -166,14 +169,14 @@ SVG_ICONS: Dict[str, str] = {
     ),
     "timeline": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<circle cx="12" cy="12" r="10"/>'
         '<polyline points="12 6 12 12 16 14"/>'
         '</svg>'
     ),
     "upload": (
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" '
-        'stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
         '<polyline points="17 8 12 3 7 8"/>'
         '<line x1="12" y1="3" x2="12" y2="15"/>'
@@ -967,8 +970,8 @@ def render_echo_alerts(alerts: List[Dict[str, str]]) -> None:
         </div>
         """, unsafe_allow_html=True)
 
-def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
-    """Renders a 4-chart interactive Chart.js analytics dashboard with volumetric styling."""
+def render_analytics_charts(memory_records: List[Dict[str, Any]], theme_mode: str = "Dark") -> None:
+    """Renders 4 interactive Chart.js visualizations adapted to Dark or Light mode."""
     source_counts = Counter(r.get("source_type", "Other") for r in memory_records)
     entity_counts = Counter(e for r in memory_records for e in r.get("entities", [])).most_common(8)
     tag_counts = Counter(t for r in memory_records for t in r.get("tags", [])).most_common(6)
@@ -988,48 +991,70 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
     tag_labels = [f"#{t[0]}" for t in tag_counts] or ["#general"]
     tag_vals = [t[1] for t in tag_counts] or [0]
 
+    is_light = theme_mode == "Light"
+    card_bg = "#FFFFFF" if is_light else "#18191C"
+    card_border = "#E4E4E7" if is_light else "#27272A"
+    title_col = "#52525B" if is_light else "#A1A1AA"
+    tick_col = "#71717A" if is_light else "#A1A1AA"
+    grid_col = "rgba(0,0,0,0.06)" if is_light else "rgba(255,255,255,0.06)"
+    donut_border = "#FFFFFF" if is_light else "#18191C"
+
     html = f"""
     <html>
       <head>
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
         <style>
           * {{ box-sizing: border-box; font-family: 'Inter', sans-serif; }}
-          body {{ margin: 0; background: transparent; color: #F1F5F9; }}
-          .grid-2 {{ display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; margin-bottom: 16px; }}
-          .grid-2-rev {{ display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }}
-          .card {{ background: linear-gradient(155deg, rgba(10, 14, 34, 0.92), rgba(6, 8, 22, 0.96)); border: 1px solid rgba(99, 102, 241, 0.26); border-radius: 18px; padding: 18px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(129, 140, 248, 0.14); transition: border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }}
-          .card:hover {{ border-color: rgba(99, 102, 241, 0.62); transform: translateY(-2px); }}
-          .card-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: #7C3AED; margin: 0 0 12px 0; }}
-          .chart-box {{ position: relative; height: 240px; }}
+          body {{ margin: 0; background: transparent; }}
+          .grid-2 {{ display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; margin-bottom: 14px; }}
+          .grid-2-rev {{ display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; }}
+          .card {{
+            background: {card_bg};
+            border: 1px solid {card_border};
+            border-radius: 10px;
+            padding: 16px 18px;
+          }}
+          .card-title {{
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: {title_col};
+            margin: 0 0 12px 0;
+          }}
+          .chart-box {{ position: relative; height: 235px; }}
+          @media (max-width: 720px) {{
+            .grid-2, .grid-2-rev {{ grid-template-columns: 1fr !important; }}
+            .chart-box {{ height: 215px; }}
+          }}
         </style>
       </head>
       <body>
         <div class="grid-2">
           <div class="card">
-            <div class="card-title">◈ Knowledge Sources Mix</div>
+            <div class="card-title">Knowledge Sources</div>
             <div class="chart-box"><canvas id="sourceChart"></canvas></div>
           </div>
           <div class="card">
-            <div class="card-title">◈ Top Connected Entities & Systems</div>
+            <div class="card-title">Top Entities & Systems</div>
             <div class="chart-box"><canvas id="entityChart"></canvas></div>
           </div>
         </div>
         <div class="grid-2-rev">
           <div class="card">
-            <div class="card-title">◈ Memory Growth & Decision Velocity</div>
+            <div class="card-title">Memory Growth & Decision Velocity</div>
             <div class="chart-box"><canvas id="timelineChart"></canvas></div>
           </div>
           <div class="card">
-            <div class="card-title">◈ Topic Cluster Radar</div>
+            <div class="card-title">Topic Clusters</div>
             <div class="chart-box"><canvas id="polarChart"></canvas></div>
           </div>
         </div>
-
         <script>
-          Chart.defaults.color = '#94A3B8';
-          Chart.defaults.borderColor = 'rgba(148, 163, 184, 0.10)';
-          Chart.defaults.animation = {{ duration: 1150, easing: 'easeOutQuart' }};
+          Chart.defaults.color = '{tick_col}';
+          Chart.defaults.borderColor = '{grid_col}';
+          Chart.defaults.animation = {{ duration: 900, easing: 'easeOutQuart' }};
 
           new Chart(document.getElementById('sourceChart'), {{
             type: 'doughnut',
@@ -1037,19 +1062,17 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               labels: {json.dumps(src_labels)},
               datasets: [{{
                 data: {json.dumps(src_vals)},
-                backgroundColor: ['#6366F1', '#2563EB', '#8B5CF6', '#94A3B8', '#818CF8', '#2DD4BF', '#F472B6', '#60A5FA'],
-                borderColor: '#040714',
-                borderWidth: 3,
-                hoverOffset: 10
+                backgroundColor: ['#10B981', '#3B82F6', '#F59E0B', '#64748B', '#8B5CF6', '#EC4899', '#14B8A6'],
+                borderColor: '{donut_border}',
+                borderWidth: 2,
+                hoverOffset: 6
               }}]
             }},
             options: {{
               responsive: true,
               maintainAspectRatio: false,
-              cutout: '66%',
-              plugins: {{
-                legend: {{ position: 'bottom', labels: {{ padding: 12, usePointStyle: true, font: {{ size: 11 }} }} }}
-              }}
+              cutout: '68%',
+              plugins: {{ legend: {{ position: 'bottom', labels: {{ padding: 10, usePointStyle: true, font: {{ size: 11 }} }} }} }}
             }}
           }});
 
@@ -1060,10 +1083,8 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               datasets: [{{
                 label: 'Mentions',
                 data: {json.dumps(ent_vals)},
-                backgroundColor: 'rgba(99, 102, 241, 0.78)',
-                borderColor: '#818CF8',
-                borderWidth: 1,
-                borderRadius: 9
+                backgroundColor: '#10B981',
+                borderRadius: 6
               }}]
             }},
             options: {{
@@ -1071,57 +1092,33 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               responsive: true,
               maintainAspectRatio: false,
               plugins: {{ legend: {{ display: false }} }},
-              scales: {{
-                x: {{ beginAtZero: true, ticks: {{ stepSize: 1 }} }},
-                y: {{ grid: {{ display: false }} }}
-              }}
+              scales: {{ x: {{ beginAtZero: true, ticks: {{ stepSize: 1 }} }}, y: {{ grid: {{ display: false }} }} }}
             }}
           }});
 
           const ctx = document.getElementById('timelineChart').getContext('2d');
-          const grad1 = ctx.createLinearGradient(0, 0, 0, 240);
-          grad1.addColorStop(0, 'rgba(99, 102, 241, 0.45)');
-          grad1.addColorStop(1, 'rgba(99, 102, 241, 0.01)');
+          const g1 = ctx.createLinearGradient(0, 0, 0, 230);
+          g1.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
+          g1.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
 
-          const grad2 = ctx.createLinearGradient(0, 0, 0, 240);
-          grad2.addColorStop(0, 'rgba(139, 92, 246, 0.38)');
-          grad2.addColorStop(1, 'rgba(139, 92, 246, 0.01)');
+          const g2 = ctx.createLinearGradient(0, 0, 0, 230);
+          g2.addColorStop(0, 'rgba(59, 130, 246, 0.24)');
+          g2.addColorStop(1, 'rgba(59, 130, 246, 0.01)');
 
           new Chart(ctx, {{
             type: 'line',
             data: {{
               labels: {json.dumps(sorted_months)},
               datasets: [
-                {{
-                  label: 'Records Captured',
-                  data: {json.dumps(month_docs)},
-                  borderColor: '#6366F1',
-                  backgroundColor: grad1,
-                  fill: true,
-                  tension: 0.42,
-                  pointRadius: 5,
-                  pointBackgroundColor: '#A5B4FC'
-                }},
-                {{
-                  label: 'Decisions Extracted',
-                  data: {json.dumps(month_decisions)},
-                  borderColor: '#8B5CF6',
-                  backgroundColor: grad2,
-                  fill: true,
-                  tension: 0.42,
-                  pointRadius: 5,
-                  pointBackgroundColor: '#A78BFA'
-                }}
+                {{ label: 'Records Captured', data: {json.dumps(month_docs)}, borderColor: '#10B981', backgroundColor: g1, fill: true, tension: 0.35, pointRadius: 4 }},
+                {{ label: 'Decisions Extracted', data: {json.dumps(month_decisions)}, borderColor: '#3B82F6', backgroundColor: g2, fill: true, tension: 0.35, pointRadius: 4 }}
               ]
             }},
             options: {{
               responsive: true,
               maintainAspectRatio: false,
               plugins: {{ legend: {{ position: 'top', labels: {{ usePointStyle: true }} }} }},
-              scales: {{
-                y: {{ beginAtZero: true, ticks: {{ stepSize: 1 }} }},
-                x: {{ grid: {{ display: false }} }}
-              }}
+              scales: {{ y: {{ beginAtZero: true, ticks: {{ stepSize: 1 }} }}, x: {{ grid: {{ display: false }} }} }}
             }}
           }});
 
@@ -1132,48 +1129,51 @@ def render_analytics_charts(memory_records: List[Dict[str, Any]]) -> None:
               datasets: [{{
                 data: {json.dumps(tag_vals)},
                 backgroundColor: [
-                  'rgba(99, 102, 241, 0.55)',
-                  'rgba(37, 99, 235, 0.55)',
+                  'rgba(16, 185, 129, 0.55)',
+                  'rgba(59, 130, 246, 0.55)',
+                  'rgba(245, 158, 11, 0.55)',
+                  'rgba(100, 116, 139, 0.55)',
                   'rgba(139, 92, 246, 0.55)',
-                  'rgba(148, 163, 184, 0.55)',
-                  'rgba(45, 212, 191, 0.55)',
-                  'rgba(129, 140, 248, 0.55)'
+                  'rgba(236, 72, 153, 0.55)'
                 ],
-                borderColor: '#040714',
+                borderColor: '{donut_border}',
                 borderWidth: 2
               }}]
             }},
             options: {{
               responsive: true,
               maintainAspectRatio: false,
-              scales: {{
-                r: {{
-                  grid: {{ color: 'rgba(148, 163, 184, 0.14)' }},
-                  ticks: {{ display: false }}
-                }}
-              }},
-              plugins: {{
-                legend: {{ position: 'bottom', labels: {{ padding: 10, usePointStyle: true, font: {{ size: 11 }} }} }}
-              }}
+              scales: {{ r: {{ grid: {{ color: '{grid_col}' }}, ticks: {{ display: false }} }} }},
+              plugins: {{ legend: {{ position: 'bottom', labels: {{ padding: 8, usePointStyle: true, font: {{ size: 11 }} }} }} }}
             }}
           }});
         </script>
       </body>
     </html>
     """
-    components.html(html, height=625)
+    components.html(html, height=610)
+
 
 def render_knowledge_graph(
     memory_records: List[Dict[str, Any]],
     mode: str = "Full Graph (Docs + Entities + Tags)",
+    theme_mode: str = "Dark",
 ) -> None:
-    """Renders an interactive, glowing vis-network knowledge graph with mode filters."""
+    """Renders an interactive vis-network knowledge graph styled for Dark or Light mode."""
     nodes = []
     edges = []
     seen_nodes = set()
+    is_light = theme_mode == "Light"
 
     include_entities = mode in ("Full Graph (Docs + Entities + Tags)", "Documents + Entities Only")
     include_tags = mode in ("Full Graph (Docs + Entities + Tags)", "Documents + Tags Only")
+
+    doc_bg = "#18181B" if is_light else "#27272A"
+    doc_border = "#52525B" if is_light else "#52525B"
+    tag_font = "#27272A" if is_light else "#E4E4E7"
+    canvas_bg = "#FFFFFF" if is_light else "#141517"
+    canvas_border = "#E4E4E7" if is_light else "#27272A"
+    edge_col = "rgba(113,113,122,0.38)" if is_light else "rgba(161,161,170,0.35)"
 
     for rec in memory_records:
         doc_id = rec["id"]
@@ -1182,9 +1182,9 @@ def render_knowledge_graph(
                 "id": doc_id,
                 "label": f"{doc_id}\n{rec['title'][:22]}",
                 "title": f"{rec['title']} | {rec['source_type']} ({rec['date']})",
-                "color": {"background": "#3730A3", "border": "#94A3B8"},
+                "color": {"background": doc_bg, "border": doc_border},
                 "shape": "box",
-                "font": {"color": "#ffffff", "face": "Space Grotesk, sans-serif"},
+                "font": {"color": "#FFFFFF", "face": "Inter, sans-serif"},
             })
             seen_nodes.add(doc_id)
 
@@ -1195,9 +1195,9 @@ def render_knowledge_graph(
                     nodes.append({
                         "id": ent_id,
                         "label": ent,
-                        "color": {"background": "#6366F1", "border": "#C7D2FE"},
+                        "color": {"background": "#10B981", "border": "#059669"},
                         "shape": "ellipse",
-                        "font": {"color": "#F8FAFC", "face": "Inter, sans-serif", "bold": True},
+                        "font": {"color": "#FFFFFF", "face": "Inter, sans-serif", "bold": True},
                     })
                     seen_nodes.add(ent_id)
                 edges.append({"from": doc_id, "to": ent_id, "label": "mentions"})
@@ -1209,10 +1209,10 @@ def render_knowledge_graph(
                     nodes.append({
                         "id": tag_id,
                         "label": f"#{tag}",
-                        "color": {"background": "#8B5CF6", "border": "#C4B5FD"},
+                        "color": {"background": "#3B82F6", "border": "#2563EB"},
                         "shape": "dot",
-                        "size": 12,
-                        "font": {"color": "#F1F5F9", "face": "Inter, sans-serif"},
+                        "size": 10,
+                        "font": {"color": tag_font, "face": "Inter, sans-serif"},
                     })
                     seen_nodes.add(tag_id)
                 edges.append({"from": doc_id, "to": tag_id, "dashes": True})
@@ -1225,14 +1225,10 @@ def render_knowledge_graph(
           body {{ margin: 0; background: transparent; }}
           #graph {{
             width: 100%;
-            height: 540px;
-            background:
-              radial-gradient(circle at 50% 22%, rgba(99, 102, 241, 0.12) 0%, transparent 55%),
-              radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 45%),
-              linear-gradient(180deg, #090B22 0%, #03050F 100%);
-            border: 1px solid rgba(99, 102, 241, 0.34);
-            border-radius: 18px;
-            box-shadow: inset 0 0 60px rgba(99, 102, 241, 0.09);
+            height: 520px;
+            background: {canvas_bg};
+            border: 1px solid {canvas_border};
+            border-radius: 10px;
           }}
         </style>
       </head>
@@ -1244,14 +1240,11 @@ def render_knowledge_graph(
           const container = document.getElementById("graph");
           const data = {{ nodes, edges }};
           const options = {{
-            physics: {{
-              stabilization: true,
-              barnesHut: {{ springLength: 145, damping: 0.24 }}
-            }},
+            physics: {{ stabilization: true, barnesHut: {{ springLength: 140, damping: 0.25 }} }},
             interaction: {{ hover: true, navigationButtons: true }},
             edges: {{
-              color: {{ color: "rgba(148, 163, 184, 0.36)", highlight: "#6366F1" }},
-              font: {{ size: 10, color: "#94A3B8" }},
+              color: {{ color: "{edge_col}", highlight: "#10B981" }},
+              font: {{ size: 10, color: "#71717A" }},
               smooth: {{ type: "dynamic" }}
             }}
           }};
@@ -1260,335 +1253,518 @@ def render_knowledge_graph(
       </body>
     </html>
     """
-    components.html(html, height=560)
+    components.html(html, height=540)
+
 
 def render_connection_matrix(memory_records: List[Dict[str, Any]]) -> None:
-    """Renders an interactive HTML heatmap showing shared entity/tag strength across documents."""
+    """Renders an auto-sizing theme-aware HTML overlap matrix (zero iframe clipping)."""
     recs = memory_records[:8]
     if len(recs) < 2:
         st.info("Add at least 2 records to view the cross-document connection matrix.")
         return
 
-    header_cells = "".join(f"<th>{r['id']}</th>" for r in recs)
+    header_cells = "".join(f"<th class='mat-th'>{r['id']}</th>" for r in recs)
     body_rows = []
     for r1 in recs:
         set1 = set(r1.get("entities", [])) | set(r1.get("tags", []))
-        cells = [f"<td class='row-head'>{r1['id']}</td>"]
+        cells = [f"<td class='mat-rh'>{r1['id']}</td>"]
         for r2 in recs:
             if r1["id"] == r2["id"]:
-                cells.append("<td class='diag'>—</td>")
+                cells.append("<td class='mat-diag'>—</td>")
             else:
                 set2 = set(r2.get("entities", [])) | set(r2.get("tags", []))
                 shared = sorted(set1 & set2)
                 score = len(shared)
-                alpha = min(0.78, 0.08 + score * 0.22) if score else 0.03
-                bg = f"rgba(99, 102, 241, {alpha:.2f})" if score else "rgba(255,255,255,0.02)"
+                alpha = min(0.75, 0.14 + score * 0.18) if score else 0.0
+                style = f"background:rgba(16,185,129,{alpha:.2f});color:#FFFFFF;" if score else ""
                 tip = ", ".join(shared) if shared else "No shared links"
-                cells.append(f"<td title='{tip}' style='background:{bg};'>{score}</td>")
+                cells.append(f"<td class='mat-cell' title='{tip}' style='{style}'>{score}</td>")
         body_rows.append("<tr>" + "".join(cells) + "</tr>")
 
-    html = f"""
-    <html>
-      <head>
-        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-        <style>
-          body {{ margin: 0; background: transparent; font-family: 'Inter', sans-serif; color: #E2E8F0; }}
-          .mat-card {{ background: linear-gradient(155deg, rgba(10, 14, 34, 0.92), rgba(6, 8, 22, 0.96)); border: 1px solid rgba(99, 102, 241, 0.26); border-radius: 16px; padding: 16px 20px; }}
-          .mat-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #7C3AED; margin-bottom: 12px; }}
-          table {{ width: 100%; border-collapse: separate; border-spacing: 4px; text-align: center; }}
-          th {{ font-size: 11px; color: #818CF8; padding: 6px; font-weight: 700; }}
-          td {{ padding: 8px 6px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #FFFFFF; border: 1px solid rgba(99, 102, 241, 0.10); }}
-          .row-head {{ color: #818CF8; background: transparent; border: none; text-align: left; font-size: 11px; }}
-          .diag {{ color: #475569; background: rgba(255,255,255,0.02); }}
-        </style>
-      </head>
-      <body>
-        <div class="mat-card">
-          <div class="mat-title">◈ Cross-Document Semantic Overlap Matrix (Hover Cells for Shared Links)</div>
-          <table>
-            <thead><tr><th></th>{header_cells}</tr></thead>
-            <tbody>{"".join(body_rows)}</tbody>
-          </table>
-        </div>
-      </body>
-    </html>
+    st.markdown(f"""
+    <div class="mat-wrap">
+      <div class="mat-title">Cross-Document Overlap Matrix (hover cells for shared links)</div>
+      <table class="mat-table">
+        <thead><tr><th></th>{header_cells}</tr></thead>
+        <tbody>{"".join(body_rows)}</tbody>
+      </table>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# =============================================================================
+# 9. OPTION 5 — SPLIT-PANE GRAPHITE CSS ENGINE (DARK / LIGHT / SYSTEM)
+# =============================================================================
+
+
+def inject_workspace_css(theme_choice: str) -> None:
+    """Injects clean Obsidian/Raycast split-pane CSS supporting Dark, Light, and System themes."""
+    dark_vars = """
+      --bg-app: #141517;
+      --bg-sidebar: #0E0F11;
+      --bg-card: #1B1C20;
+      --bg-input: #141517;
+      --border: #2A2B30;
+      --border-hover: #3F4148;
+      --text-main: #F4F4F5;
+      --text-muted: #A1A1AA;
+      --text-faint: #71717A;
+      --accent: #10B981;
+      --accent-hover: #059669;
+      --accent-text: #FFFFFF;
+      --pill-bg: #232429;
+      --pill-text: #D4D4D8;
+      --alert-bg: #1B1C20;
+      --nav-active-bg: #1F2126;
     """
-    components.html(html, height=min(420, 120 + len(recs) * 38))
-# =============================================================================
-# 9. MASTER FUTURISTIC VOLUMETRIC CSS ENGINE
-# =============================================================================
-def inject_futuristic_css() -> None:
-    """Injects a clean, minimalist dark-navy & purple stylesheet with calm surfaces and smooth motion."""
-    st.markdown("""
+    light_vars = """
+      --bg-app: #F8F9FA;
+      --bg-sidebar: #F1F2F4;
+      --bg-card: #FFFFFF;
+      --bg-input: #FFFFFF;
+      --border: #E4E4E7;
+      --border-hover: #CBD5E1;
+      --text-main: #18181B;
+      --text-muted: #52525B;
+      --text-faint: #71717A;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-text: #FFFFFF;
+      --pill-bg: #F4F4F5;
+      --pill-text: #3F3F46;
+      --alert-bg: #FFFFFF;
+      --nav-active-bg: #E4E4E7;
+    """
+
+    if theme_choice == "Light":
+        root_block = f":root {{ {light_vars} }}"
+    elif theme_choice == "Dark":
+        root_block = f":root {{ {dark_vars} }}"
+    else:
+        root_block = f":root {{ {dark_vars} }} @media (prefers-color-scheme: light) {{ :root {{ {light_vars} }} }}"
+
+    st.markdown(f"""
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-      html, body, [class*="css"] { font-family: 'Inter', sans-serif !important; }
+      {root_block}
 
-      @keyframes springReveal {
-        0%   { opacity: 0; transform: translate3d(0, 12px, 0); }
-        100% { opacity: 1; transform: translate3d(0, 0, 0); }
-      }
-      @keyframes textFlow {
-        0%   { background-position: 0% 50%; }
-        50%  { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
-      }
+      html, body, [class*="css"] {{
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+      }}
+      html, body, .stApp, [data-testid="stAppViewContainer"], .main {{
+        overflow-x: hidden !important;
+        max-width: 100vw !important;
+      }}
 
-      header[data-testid="stHeader"] { background: transparent !important; }
+      header[data-testid="stHeader"] {{
+        background: transparent !important;
+      }}
 
-      .stApp {
-        background-color: #040611;
-        background-image:
-          radial-gradient(ellipse 65% 35% at 50% -10%, rgba(99, 102, 241, 0.16) 0%, transparent 65%),
-          radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.10) 0%, transparent 40%);
-        color: #E2E8F0;
-      }
+      .stApp {{
+        background-color: var(--bg-app) !important;
+        color: var(--text-main) !important;
+      }}
 
-      [data-testid="stSidebar"] {
-        background: #060916;
-        border-right: 1px solid rgba(148, 163, 184, 0.12);
-      }
+      [data-testid="stSidebar"] {{
+        background-color: var(--bg-sidebar) !important;
+        border-right: 1px solid var(--border) !important;
+      }}
+      [data-testid="stSidebar"] * {{
+        color: var(--text-main);
+      }}
 
-      .block-container {
-        padding-top: 3.2rem !important;
-        padding-bottom: 3rem;
-        max-width: 1020px;
-        margin: 0 auto;
-      }
+      .block-container {{
+        padding-top: 2.2rem !important;
+        padding-bottom: 3rem !important;
+        max-width: 1280px !important;
+      }}
 
-      /* Clean, Minimal Hero */
-      .echo-hero {
-        text-align: center;
-        padding: 1.4rem 1.8rem;
-        border-radius: 18px;
-        background: rgba(12, 16, 36, 0.58);
-        border: 1px solid rgba(129, 140, 248, 0.20);
-        animation: springReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-        margin-bottom: 1.25rem;
-      }
-      .hero-brand { display: inline-flex; align-items: center; gap: 10px; justify-content: center; }
-      .echo-title {
-        font-family: 'Space Grotesk', sans-serif !important;
-        font-size: 2.35rem;
+      /* Sidebar Brand Header */
+      .sb-brand {{
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0.2rem 0 0.85rem 0;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 0.9rem;
+      }}
+      .sb-logo {{
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }}
+      .sb-name {{
+        font-size: 0.98rem;
         font-weight: 700;
-        letter-spacing: -0.03em;
-        margin: 0;
-        background: linear-gradient(90deg, #F8FAFC 0%, #A5B4FC 55%, #8B5CF6 100%);
-        background-size: 200% auto;
-        animation: textFlow 10s ease infinite;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-      }
-      .echo-subtitle {
-        color: #94A3B8;
-        font-size: 0.92rem;
-        margin: 0.35rem auto 0 auto;
-        max-width: 580px;
-      }
-
-      /* Smooth Subtle Inputs */
-      input, textarea, [data-baseweb="select"] > div {
-        transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
-      }
-      input:focus, textarea:focus {
-        box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.55) !important;
-      }
-
-      /* Minimal Flat KPI Strip */
-      .kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.75rem;
-        margin: 1.15rem 0 1.25rem 0;
-      }
-      .kpi-card {
-        background: rgba(12, 16, 36, 0.52);
-        border: 1px solid rgba(148, 163, 184, 0.14);
-        border-radius: 12px;
-        padding: 0.85rem 1rem;
-        text-align: center;
-        transition: border-color 0.25s ease, transform 0.25s ease;
-      }
-      .kpi-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(129, 140, 248, 0.42);
-      }
-      .kpi-top-c, .kpi-top-b, .kpi-top-m, .kpi-top-s { border-top: 1px solid rgba(148, 163, 184, 0.14); }
-      .kpi-head {
+        color: var(--text-main);
+        line-height: 1.15;
+      }}
+      .sb-status {{
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font-size: 0.68rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #94A3B8;
-      }
-      .kpi-value {
-        font-family: 'Space Grotesk', sans-serif;
+        gap: 5px;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+      }}
+      .sb-dot {{
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #10B981;
+      }}
+      .sb-dot-off {{
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #F59E0B;
+      }}
+
+      /* Sidebar Radio Nav styled cleanly */
+      [data-testid="stSidebar"] div[role="radiogroup"] > label {{
+        padding: 0.45rem 0.65rem;
+        border-radius: 8px;
+        margin-bottom: 0.15rem;
+        transition: background 0.15s ease;
+      }}
+      [data-testid="stSidebar"] div[role="radiogroup"] > label:hover {{
+        background: var(--nav-active-bg);
+      }}
+
+      /* Section Heading */
+      .ws-section-title {{
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-main);
+        letter-spacing: -0.02em;
+        margin: 0.25rem 0 0.2rem 0;
+      }}
+      .ws-section-sub {{
+        font-size: 0.86rem;
+        color: var(--text-muted);
+        margin: 0 0 0.9rem 0;
+      }}
+
+      /* Inputs & Selectboxes */
+      .stTextInput input, .stTextArea textarea, [data-baseweb="select"] > div {{
+        background-color: var(--bg-input) !important;
+        color: var(--text-main) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 8px !important;
+      }}
+
+      /* Theme-aware dropdown popovers (fixes black dropdowns in Light mode) */
+      [data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="menu"], ul[role="listbox"] {{
+        background-color: var(--bg-card) !important;
+        color: var(--text-main) !important;
+        border: 1px solid var(--border) !important;
+      }}
+      li[role="option"], [data-baseweb="menu"] li {{
+        background-color: var(--bg-card) !important;
+        color: var(--text-main) !important;
+      }}
+      li[role="option"]:hover, li[role="option"][aria-selected="true"] {{
+        background-color: var(--nav-active-bg) !important;
+        color: var(--text-main) !important;
+      }}
+      .stTextInput input::placeholder, .stTextArea textarea::placeholder {{
+        color: var(--text-faint) !important;
+      }}
+      /* Instant 1-click horizontal Appearance selector in sidebar */
+      [data-testid="stSidebar"] div[role="radiogroup"] {{
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 4px !important;
+      }}
+      [data-testid="stSidebar"] div[role="radiogroup"] > label {{
+        flex: 1;
+        justify-content: center;
+        padding: 0.32rem 0.4rem !important;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--bg-card);
+        font-size: 0.76rem !important;
+      }}
+      [data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {{
+        display: none !important;
+      }}
+
+      .stTextInput input:focus, .stTextArea textarea:focus {{
+        border-color: var(--accent) !important;
+        box-shadow: 0 0 0 1px var(--accent) !important;
+      }}
+
+      /* Buttons */
+      .stButton > button, .stDownloadButton > button {{
+        border-radius: 8px !important;
+        font-weight: 500 !important;
+        font-size: 0.85rem !important;
+        border: 1px solid var(--border) !important;
+        background-color: var(--bg-card) !important;
+        color: var(--text-main) !important;
+        transition: all 0.18s ease !important;
+      }}
+      .stButton > button:hover, .stDownloadButton > button:hover {{
+        border-color: var(--border-hover) !important;
+        background-color: var(--nav-active-bg) !important;
+      }}
+      .stButton > button[kind="primary"] {{
+        background-color: var(--accent) !important;
+        border-color: var(--accent) !important;
+        color: var(--accent-text) !important;
+        font-weight: 600 !important;
+      }}
+      .stButton > button[kind="primary"]:hover {{
+        background-color: var(--accent-hover) !important;
+        border-color: var(--accent-hover) !important;
+      }}
+
+      /* Flat Matte KPI Grid */
+      .kpi-grid {{
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin: 0.85rem 0 1.25rem 0;
+      }}
+      .kpi-card {{
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.9rem 1.05rem;
+      }}
+      .kpi-value {{
         font-size: 1.55rem;
         font-weight: 700;
+        color: var(--text-main);
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+      }}
+      .kpi-label {{
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--text-muted);
         margin-top: 0.2rem;
-        color: #F8FAFC;
-      }
+      }}
 
-      /* Clean Audit Strip */
-      .audit-bar {
+      /* Alert Cards (Clean left accent only) */
+      .echo-alert {{
+        background: var(--alert-bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.95rem 1.15rem;
+        margin-bottom: 0.75rem;
+      }}
+      .alert-conflict {{ border-left: 3px solid #EF4444; }}
+      .alert-solution {{ border-left: 3px solid #F59E0B; }}
+      .alert-context  {{ border-left: 3px solid #10B981; }}
+      .echo-alert-top {{
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
-        margin-top: 0.6rem;
-        padding-top: 0.5rem;
-        border-top: 1px solid rgba(148, 163, 184, 0.12);
-      }
-      .audit-chip {
+        align-items: center;
+        gap: 0.55rem;
+        margin-bottom: 0.35rem;
+      }}
+      .echo-alert-pill {{
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        background: var(--pill-bg);
+        padding: 0.18rem 0.55rem;
+        border-radius: 6px;
+      }}
+      .echo-alert-src {{ font-weight: 600; color: var(--text-main); font-size: 0.9rem; }}
+      .echo-alert-body {{ color: var(--text-muted); font-size: 0.89rem; line-height: 1.5; }}
+
+      /* Audit Strip */
+      .audit-bar {{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.65rem;
+        padding-top: 0.55rem;
+        border-top: 1px solid var(--border);
+      }}
+      .audit-chip {{
         display: inline-flex;
         align-items: center;
         gap: 5px;
         font-size: 0.72rem;
         font-weight: 500;
-        padding: 0.18rem 0.6rem;
-        border-radius: 999px;
-        background: rgba(99, 102, 241, 0.10);
-        border: 1px solid rgba(129, 140, 248, 0.24);
-        color: #C7D2FE;
-      }
-      .audit-chip-mag {
-        background: rgba(139, 92, 246, 0.12);
-        border-color: rgba(167, 139, 250, 0.28);
-        color: #DDD6FE;
-      }
+        padding: 0.18rem 0.55rem;
+        border-radius: 6px;
+        background: var(--pill-bg);
+        border: 1px solid var(--border);
+        color: var(--pill-text);
+      }}
 
-      /* Simple Clean Tabs */
-      .stTabs [data-baseweb="tab-list"] {
-        justify-content: center;
-        gap: 0.35rem;
-        background: rgba(12, 16, 36, 0.62);
-        padding: 0.35rem;
-        border-radius: 12px;
-        border: 1px solid rgba(148, 163, 184, 0.14);
-        margin-bottom: 1.1rem;
-      }
-      .stTabs [data-baseweb="tab"] {
+      /* Decision & Gap Cards */
+      .decision-row {{
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
         border-radius: 8px;
-        padding: 0.45rem 0.95rem;
-        color: #94A3B8;
-        font-weight: 500;
-        font-size: 0.85rem;
-        transition: all 0.2s ease;
-      }
-      .stTabs [data-baseweb="tab"]:hover { color: #F8FAFC; background: rgba(129, 140, 248, 0.08); }
-      .stTabs [aria-selected="true"] {
-        background: rgba(79, 70, 229, 0.35) !important;
-        border: 1px solid rgba(129, 140, 248, 0.45) !important;
-        color: #FFFFFF !important;
-        font-weight: 600;
-      }
-      .stTabs [data-baseweb="tab-highlight"] { display: none; }
-
-      /* Clean Subtle Buttons */
-      .stButton > button, .stDownloadButton > button {
-        border-radius: 10px;
-        font-weight: 500;
-        font-size: 0.86rem;
-        border: 1px solid rgba(129, 140, 248, 0.28);
-        background: rgba(30, 41, 82, 0.65);
-        color: #E2E8F0;
-        transition: all 0.22s ease;
-      }
-      .stButton > button:hover, .stDownloadButton > button:hover {
-        border-color: rgba(165, 180, 252, 0.65);
-        background: rgba(67, 56, 202, 0.55);
-        color: #FFFFFF;
-        transform: translateY(-1px);
-      }
-
-      /* Calm Alert Cards */
-      .echo-alert {
-        border-radius: 12px;
-        padding: 0.95rem 1.15rem;
-        margin-bottom: 0.75rem;
-        background: rgba(12, 16, 36, 0.72);
-        border: 1px solid rgba(148, 163, 184, 0.16);
-      }
-      .alert-conflict { border-left: 3px solid #A78BFA; }
-      .alert-solution { border-left: 3px solid #6366F1; }
-      .alert-context  { border-left: 3px solid #3B82F6; }
-      .echo-alert-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; }
-      .echo-alert-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 0.68rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        color: #C7D2FE;
-        background: rgba(99, 102, 241, 0.16);
-        padding: 0.18rem 0.6rem;
-        border-radius: 999px;
-      }
-      .echo-alert-src { font-weight: 600; color: #F8FAFC; font-size: 0.9rem; }
-      .echo-alert-body { color: #CBD5E1; font-size: 0.9rem; line-height: 1.5; }
-
-      /* Clean Decision & Gap Cards */
-      .decision-row {
-        background: rgba(12, 16, 36, 0.55);
-        border: 1px solid rgba(148, 163, 184, 0.14);
-        border-left: 3px solid #6366F1;
-        border-radius: 10px;
-        padding: 0.8rem 1.05rem;
-        margin-bottom: 0.55rem;
-      }
-      .decision-meta { font-size: 0.74rem; color: #94A3B8; font-weight: 500; margin-bottom: 0.2rem; }
-      .decision-txt  { font-size: 0.92rem; color: #F1F5F9; font-weight: 500; }
-
-      .gap-card {
-        background: rgba(12, 16, 36, 0.55);
-        border: 1px solid rgba(148, 163, 184, 0.14);
-        border-radius: 12px;
-        padding: 0.9rem 1.1rem;
-        margin-bottom: 0.7rem;
-      }
-      .gap-title { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: #A5B4FC; margin-bottom: 0.35rem; font-weight: 600; }
-
-      /* Clean Expanders, Chat & Pills */
-      [data-testid="stExpander"] {
-        background: rgba(12, 16, 36, 0.52);
-        border: 1px solid rgba(148, 163, 184, 0.15);
-        border-radius: 12px;
-        margin-bottom: 0.6rem;
-      }
-      [data-testid="stChatMessage"] {
-        background: rgba(12, 16, 36, 0.55);
-        border: 1px solid rgba(148, 163, 184, 0.14);
-        border-radius: 12px;
         padding: 0.8rem 1rem;
         margin-bottom: 0.55rem;
-      }
-      .tag-pill, .entity-pill {
+      }}
+      .decision-meta {{ font-size: 0.74rem; color: var(--text-faint); margin-bottom: 0.2rem; }}
+      .decision-txt  {{ font-size: 0.91rem; color: var(--text-main); font-weight: 500; }}
+
+      .gap-card {{
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.9rem 1.05rem;
+        margin-bottom: 0.7rem;
+      }}
+      .gap-title {{
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 0.35rem;
+      }}
+
+      /* Native Overlap Matrix */
+      .mat-wrap {{
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        overflow-x: auto;
+        margin-bottom: 0.75rem;
+      }}
+      .mat-title {{
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+      }}
+      .mat-table {{ width: 100%; border-collapse: separate; border-spacing: 4px; text-align: center; margin: 0; border: none; }}
+      .mat-th {{ font-size: 10px; color: var(--text-muted); padding: 5px 4px; font-weight: 600; white-space: nowrap; border: none; }}
+      .mat-rh {{ font-size: 10px; color: var(--text-muted); text-align: left; font-weight: 600; white-space: nowrap; padding: 5px 8px 5px 2px; border: none; }}
+      .mat-cell {{ padding: 6px 5px; border-radius: 5px; font-size: 11px; font-weight: 600; color: var(--text-main); border: 1px solid var(--border); }}
+      .mat-diag {{ padding: 6px 5px; border-radius: 5px; font-size: 11px; color: var(--text-faint); border: 1px solid var(--border); }}
+
+      /* Expanders, Chat & Pills */
+      [data-testid="stExpander"] {{
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 10px !important;
+        margin-bottom: 0.55rem !important;
+      }}
+      [data-testid="stChatMessage"] {{
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 10px !important;
+        padding: 0.85rem 1rem !important;
+        margin-bottom: 0.55rem !important;
+      }}
+      .tag-pill, .entity-pill {{
         display: inline-block;
         font-size: 0.72rem;
         font-weight: 500;
         padding: 0.14rem 0.55rem;
-        border-radius: 999px;
+        border-radius: 6px;
         margin-right: 0.3rem;
         margin-top: 0.25rem;
-      }
-      .entity-pill { color: #C7D2FE; background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(129, 140, 248, 0.28); }
-      .tag-pill    { color: #DDD6FE; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(167, 139, 250, 0.28); }
-      .risk-high   { color: #FDA4AF; font-weight: 600; }
-      .risk-medium { color: #FDE68A; font-weight: 600; }
-      .risk-low    { color: #A5B4FC; font-weight: 600; }
+        background: var(--pill-bg);
+        border: 1px solid var(--border);
+        color: var(--pill-text);
+      }}
+      .risk-high   {{ color: #EF4444; font-weight: 600; }}
+      .risk-medium {{ color: #F59E0B; font-weight: 600; }}
+      .risk-low    {{ color: #10B981; font-weight: 600; }}
+
+
+      /* Sidebar clean icon nav (no radio circles) */
+      [data-testid="stSidebar"] .stButton > button {{
+        text-align: left !important;
+        justify-content: flex-start !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        color: var(--text-muted) !important;
+        padding: 0.48rem 0.75rem !important;
+        font-weight: 500 !important;
+      }}
+      [data-testid="stSidebar"] .stButton > button > div {{ width: 100% !important; text-align: left !important; justify-content: flex-start !important; }}
+      [data-testid="stSidebar"] .stButton > button:hover {{
+        background: var(--nav-active-bg) !important;
+        color: var(--text-main) !important;
+      }}
+      [data-testid="stSidebar"] .stButton > button[kind="primary"] {{
+        background: var(--nav-active-bg) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--text-main) !important;
+        font-weight: 600 !important;
+      }}
+      /* Right-hand Recent Ledger Insights panel */
+      .insight-rail {{
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1rem 1.1rem;
+      }}
+      .insight-rail-title {{
+        font-size: 0.96rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 0.15rem;
+      }}
+      .insight-rail-sub {{
+        font-size: 0.78rem;
+        color: var(--text-faint);
+        margin-bottom: 0.9rem;
+      }}
+      .insight-item {{
+        padding: 0.65rem 0;
+        border-top: 1px solid var(--border);
+      }}
+      .insight-item-txt {{
+        font-size: 0.84rem;
+        color: var(--text-main);
+        line-height: 1.4;
+      }}
+      .insight-item-meta {{
+        font-size: 0.74rem;
+        color: var(--text-faint);
+        margin-top: 0.2rem;
+      }}
+
+      @media (max-width: 768px) {{
+        .block-container {{
+          padding-top: 2.6rem !important;
+          padding-left: 0.85rem !important;
+          padding-right: 0.85rem !important;
+        }}
+        .kpi-grid {{
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 0.55rem !important;
+        }}
+        .kpi-card {{ padding: 0.7rem 0.8rem !important; }}
+        .kpi-value {{ font-size: 1.35rem !important; }}
+      }}
     </style>
     """, unsafe_allow_html=True)
 
 
 # =============================================================================
-# 10. STREAMLIT APP STATE INITIALIZATION & MAIN UI ORCHESTRATION
+# 10. STATE, SECRETS & SPLIT-PANE WORKSPACE VIEWS
 # =============================================================================
+
+
 def init_session_state() -> None:
-    """Initializes all session state containers safely on first load."""
     if "memory" not in st.session_state:
         st.session_state.memory = load_memory()
     if "messages" not in st.session_state:
@@ -1603,77 +1779,117 @@ def init_session_state() -> None:
         st.session_state.radar_text = ""
     if "uploader_key" not in st.session_state:
         st.session_state.uploader_key = 0
+    if "show_uploader" not in st.session_state:
+        st.session_state.show_uploader = False
+    if "theme_choice" not in st.session_state:
+        st.session_state.theme_choice = "Dark"
+    if "show_share" not in st.session_state:
+        st.session_state.show_share = False
+    if "nav_page" not in st.session_state:
+        qp_page = st.query_params.get("page", "Forgotten Radar")
+        valid_pages = {"Ask Echo", "Forgotten Radar", "Decision Ledger", "Analytics", "Knowledge Graph", "Memory Bank"}
+        st.session_state.nav_page = qp_page if qp_page in valid_pages else "Forgotten Radar"
 
-def resolve_api_key() -> str:
-    """Silently resolves the Gemini API key with zero API key input shown anywhere in the UI."""
-    active_key = ""
 
+def get_silent_api_key() -> str:
+    """Silently loads Gemini API key from Env, Streamlit Secrets, or DEFAULT_API_KEY."""
     for env_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         val = os.getenv(env_name, "").strip()
         if val:
-            active_key = val
-            break
+            return val
+    for sec_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        try:
+            if sec_name in st.secrets:
+                val = str(st.secrets[sec_name]).strip()
+                if val:
+                    return val
+        except Exception:
+            pass
+    return DEFAULT_API_KEY.strip()
 
-    if not active_key:
-        for sec_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
-            try:
-                if sec_name in st.secrets:
-                    val = str(st.secrets[sec_name]).strip()
-                    if val:
-                        active_key = val
-                        break
-            except Exception:
-                pass
 
-    if not active_key and DEFAULT_API_KEY.strip():
-        active_key = DEFAULT_API_KEY.strip()
+def render_sidebar(api_key: str) -> Tuple[str, str]:
+    """Renders the slim Obsidian/Raycast left navigation sidebar with clean icon buttons (no radio dots)."""
+    total_docs = len(st.session_state.memory)
+    dot_cls = "sb-dot" if api_key else "sb-dot-off"
+    status_txt = "Connected" if api_key else "Offline"
 
     with st.sidebar:
-        st.markdown("### ◈ Workspace Controls")
-        if active_key:
-            st.success("✦ AI Engine Connected")
-        else:
-            st.warning("AI Engine offline — set GEMINI_API_KEY in Streamlit Secrets.")
+        st.markdown(f"""
+        <div class="sb-brand">
+          <div class="sb-logo">{SVG_ICONS['brain']}</div>
+          <div>
+            <div class="sb-name">Project Echo</div>
+            <div class="sb-status"><span class="{dot_cls}"></span> {status_txt}</div>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        nav_items = [
+            ("Ask Echo", "💬  Ask Echo"),
+            ("Forgotten Radar", "◎  Forgotten Radar"),
+            ("Decision Ledger", "▤  Decision Ledger"),
+            ("Analytics", "▥  Analytics"),
+            ("Knowledge Graph", "❖  Knowledge Graph"),
+            ("Memory Bank", f"◫  Memory Bank ({total_docs})"),
+        ]
+
+        current = st.session_state.nav_page.split(" (")[0]
+        for key_name, label in nav_items:
+            is_active = (current == key_name)
+            btn_type = "primary" if is_active else "secondary"
+            if st.button(label, key=f"nav_{key_name}", type=btn_type, use_container_width=True):
+                st.session_state.nav_page = key_name
+                st.rerun()
+
+        st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+        if st.button("＋  Add Memory", key="nav_add_memory", use_container_width=True):
+            st.session_state.show_uploader = not st.session_state.show_uploader
+            st.session_state.show_share = False
+            st.rerun()
+        if st.button("↗  Share Workspace", key="nav_share_app", use_container_width=True):
+            st.session_state.show_share = not st.session_state.show_share
+            st.session_state.show_uploader = False
+            st.rerun()
+
         st.markdown("---")
-        if st.button("Reset to 10 Sample Records", use_container_width=True):
+        st.markdown("<div style='font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;'>Appearance</div>", unsafe_allow_html=True)
+        theme_choice = st.radio(
+            "Appearance",
+            ["Dark", "Light", "System"],
+            key="theme_choice",
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+
+        c1, c2 = st.columns(2)
+        if c1.button("Reset", use_container_width=True):
             st.session_state.memory = [dict(item) for item in SAMPLE_DATA]
             save_memory(st.session_state.memory)
             st.session_state.latest_alerts = []
             st.session_state.global_audit = []
-            st.success("Sample dataset restored.")
             st.rerun()
-        if st.button("Clear Chat History", use_container_width=True):
+        if c2.button("Clear", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
 
-    return active_key
+    return st.session_state.nav_page.split(" (")[0], theme_choice
 
 
-def render_top_search_hub(api_key: str) -> None:
-    """Renders the top-positioned Ask Echo bar, role selector, starter chips, and chat feed."""
-    s_col, r_col, b_col = st.columns([4.1, 1.5, 1])
+def render_top_search_bar(api_key: str) -> None:
+    """Renders the crisp top search bar + role selector + emerald Ask button."""
+    s_col, r_col, b_col = st.columns([4.2, 1.5, 0.9])
     top_query = s_col.text_input(
-        "Search / Ask Echo",
+        "Search organizational memory",
         label_visibility="collapsed",
-        placeholder="◈ Ask anything across organizational memory... e.g., 'Why did we switch to JWTs?'",
+        placeholder="Ask anything across organizational memory...",
     )
     selected_role = r_col.selectbox(
         "Role Lens",
         list(ROLE_PROFILES.keys()),
         label_visibility="collapsed",
     )
-    ask_clicked = b_col.button("Ask Echo", use_container_width=True)
-
-    q1, q2, q3 = st.columns(3)
-    if q1.button("◈ Why did we switch to JWTs?", use_container_width=True):
-        st.session_state.pending_question = "Why did we switch to JWTs and how did it affect mobile clients?"
-        st.rerun()
-    if q2.button("◈ How did we fix 504 timeouts?", use_container_width=True):
-        st.session_state.pending_question = "How did we fix checkout API 504 timeouts before?"
-        st.rerun()
-    if q3.button("◈ BigQuery & Redis decisions?", use_container_width=True):
-        st.session_state.pending_question = "Summarize our BigQuery migration and Redis caching decisions."
-        st.rerun()
+    ask_clicked = b_col.button("Ask", type="primary", use_container_width=True)
 
     active_question = st.session_state.pending_question or (
         top_query.strip() if ask_clicked and top_query.strip() else None
@@ -1682,10 +1898,10 @@ def render_top_search_hub(api_key: str) -> None:
 
     if active_question:
         if not api_key:
-            st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
+            st.error("API key not configured in Streamlit Secrets.")
         else:
             st.session_state.messages.append({"role": "user", "content": active_question})
-            with st.spinner("Running 768-d semantic search & verifying grounding..."):
+            with st.spinner("Searching organizational memory..."):
                 try:
                     client = genai.Client(api_key=api_key)
                     answer, ranked, audit = ask_echo(
@@ -1704,35 +1920,42 @@ def render_top_search_hub(api_key: str) -> None:
                             "role_lens": selected_role,
                         }
                     )
+                    st.session_state.nav_page = "Ask Echo"
                 except Exception as exc:
                     st.error(f"Gemini API error: {exc}")
 
-    if st.session_state.messages:
-        for msg in st.session_state.messages[-4:]:
-            with st.chat_message(msg["role"]):
-                st.markdown(msg["content"])
-                if msg.get("audit"):
-                    a = msg["audit"]
-                    cites = ", ".join(a["verified_citations"]) if a["verified_citations"] else "None"
-                    lens_badge = ROLE_PROFILES.get(msg.get("role_lens", ""), {}).get("badge", "GENERAL LENS")
-                    st.markdown(f"""
-                    <div class="audit-bar">
-                      <span class="audit-chip">{SVG_ICONS['shield']} Grounding: {a['confidence']}%</span>
-                      <span class="audit-chip">Citations: {cites}</span>
-                      <span class="audit-chip audit-chip-mag">Risk: {a['hallucination_risk']}</span>
-                      <span class="audit-chip">Vector Score: {a['top_similarity']}</span>
-                      <span class="audit-chip">{lens_badge}</span>
-                    </div>
-                    """, unsafe_allow_html=True)
-                if msg.get("ranked"):
-                    with st.expander("◈ Semantic Retrieval Scores"):
-                        for rec, score in msg["ranked"]:
-                            score_txt = f"{score:.2f}" if score is not None else "fallback"
-                            st.write(f"- **[{rec['id']}] {rec['title']}** (similarity: `{score_txt}`)")
+
+def render_kpi_strip(memory_records: List[Dict[str, Any]]) -> None:
+    total_docs = len(memory_records)
+    total_decisions = sum(len(r.get("decisions", [])) for r in memory_records)
+    unique_entities = len({e for r in memory_records for e in r.get("entities", [])})
+    unique_tags = len({t for r in memory_records for t in r.get("tags", [])})
+
+    st.markdown(f"""
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-value">{total_docs} Records</div>
+        <div class="kpi-label">Total active memories</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value">{total_decisions} Decisions</div>
+        <div class="kpi-label">Logged resolutions</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value">{unique_entities} Entities</div>
+        <div class="kpi-label">Tracked systems & people</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value">{unique_tags} Topics</div>
+        <div class="kpi-label">Knowledge clusters</div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
 
 def render_wide_ingestion_hub(api_key: str) -> None:
-    """Renders the full-width Multi-File Batch Upload & Text Ingestion panel."""
-    with st.expander("＋ Upload Files or Paste Organizational Memory", expanded=False):
+    """Renders the multi-file batch upload & paste panel when toggled via + Add Memory."""
+    with st.expander("Add Organizational Memory (Multi-File Upload or Paste)", expanded=True):
         c_title, c_type, c_owner = st.columns([2.0, 1.1, 0.9])
         doc_title = c_title.text_input(
             "Title (optional for multi-file uploads)",
@@ -1743,22 +1966,22 @@ def render_wide_ingestion_hub(api_key: str) -> None:
 
         c_file, c_text = st.columns([1.2, 1.65])
         uploaded_files = c_file.file_uploader(
-            "Select or drag MULTIPLE files (.pdf, .txt, .md, .csv, .json)",
+            "Select or drag multiple files (.pdf, .txt, .md, .csv, .json)",
             type=["txt", "md", "pdf", "csv", "json"],
             accept_multiple_files=True,
             key=f"echo_batch_uploader_{st.session_state.get('uploader_key', 0)}",
         )
         if uploaded_files:
-            names = ", ".join(f.name for f in uploaded_files)
-            c_file.caption(f"✦ {len(uploaded_files)} file(s) staged: {names}")
+            c_file.caption(f"{len(uploaded_files)} file(s) staged: {', '.join(f.name for f in uploaded_files)}")
 
         pasted_text = c_text.text_area(
             "Or paste text directly",
-            height=105,
+            height=100,
             placeholder="Paste meeting notes, post-mortems, emails, or project updates...",
         )
 
-        if st.button("✦ Save, Index & Scan for Echo Alerts", use_container_width=True):
+        b1, b2 = st.columns([3, 1])
+        if b1.button("Save, Index & Scan for Echo Alerts", type="primary", use_container_width=True):
             items_to_ingest: List[Tuple[str, str]] = []
             skipped_files: List[str] = []
 
@@ -1782,16 +2005,13 @@ def render_wide_ingestion_hub(api_key: str) -> None:
                 items_to_ingest.append((paste_title, pasted_text.strip()))
 
             if not items_to_ingest:
-                if skipped_files:
-                    st.warning(f"No readable text extracted from: {', '.join(skipped_files)} (scanned image PDFs need selectable text).")
-                else:
-                    st.warning("Please upload one or more files or paste text to ingest.")
+                st.warning("Upload at least one readable file or paste text to ingest.")
             else:
                 all_alerts: List[Dict[str, str]] = []
                 saved_ids: List[str] = []
                 client = genai.Client(api_key=api_key) if api_key else None
 
-                with st.spinner(f"Ingesting & indexing {len(items_to_ingest)} item(s) into organizational memory..."):
+                with st.spinner(f"Ingesting {len(items_to_ingest)} item(s)..."):
                     for item_title, content in items_to_ingest:
                         new_id = f"DOC-{len(st.session_state.memory) + 1:03d}"
                         extracted = {
@@ -1803,25 +2023,22 @@ def render_wide_ingestion_hub(api_key: str) -> None:
                             "risk_level": "Low",
                         }
                         vec = None
-
                         if client is not None:
                             extracted = extract_knowledge_units(client, item_title, content)
                             vec = get_embedding(client, f"{item_title}\n{content}")
-                            found_alerts = discover_forgotten_knowledge(
-                                client,
-                                f"Title: {item_title}\n{content}",
-                                st.session_state.memory,
+                            all_alerts.extend(
+                                discover_forgotten_knowledge(
+                                    client, f"Title: {item_title}\n{content}", st.session_state.memory
+                                )
                             )
-                            all_alerts.extend(found_alerts)
 
-                        final_owner = doc_owner.strip() or extracted.get("owner", "Unassigned")
                         st.session_state.memory.append(
                             {
                                 "id": new_id,
                                 "title": item_title,
                                 "source_type": source_type,
                                 "date": datetime.now().strftime("%Y-%m-%d"),
-                                "owner": final_owner,
+                                "owner": doc_owner.strip() or extracted.get("owner", "Unassigned"),
                                 "risk_level": extracted.get("risk_level", "Low"),
                                 "content": content,
                                 "summary": extracted.get("summary", ""),
@@ -1836,136 +2053,253 @@ def render_wide_ingestion_hub(api_key: str) -> None:
                 save_memory(st.session_state.memory)
                 st.session_state.latest_alerts = all_alerts[:6]
                 st.session_state.uploader_key = st.session_state.get("uploader_key", 0) + 1
-                msg = f"Saved & indexed {len(saved_ids)} record(s): {', '.join(saved_ids)}!"
-                if skipped_files:
-                    msg += f" (Skipped unreadable/empty: {', '.join(skipped_files)})"
-                st.success(msg)
+                st.session_state.show_uploader = False
+                st.success(f"Saved {len(saved_ids)} record(s): {', '.join(saved_ids)}")
                 st.rerun()
 
+        if b2.button("Close", use_container_width=True):
+            st.session_state.show_uploader = False
+            st.rerun()
 
-def render_kpi_strip(memory_records: List[Dict[str, Any]]) -> None:
-    """Renders the 4 staggered spring-animated KPI cards with custom SVG icons."""
-    total_docs = len(memory_records)
-    total_decisions = sum(len(r.get("decisions", [])) for r in memory_records)
-    unique_entities = len({e for r in memory_records for e in r.get("entities", [])})
-    unique_tags = len({t for r in memory_records for t in r.get("tags", [])})
 
-    st.markdown(f"""
-    <div class="kpi-grid">
-      <div class="kpi-card kpi-top-c">
-        <div class="kpi-head">{SVG_ICONS['docs']} Memory Records</div>
-        <div class="kpi-value">{total_docs}</div>
-      </div>
-      <div class="kpi-card kpi-top-b">
-        <div class="kpi-head">{SVG_ICONS['decision']} Decisions Tracked</div>
-        <div class="kpi-value">{total_decisions}</div>
-      </div>
-      <div class="kpi-card kpi-top-m">
-        <div class="kpi-head">{SVG_ICONS['nodes']} Connected Entities</div>
-        <div class="kpi-value">{unique_entities}</div>
-      </div>
-      <div class="kpi-card kpi-top-s">
-        <div class="kpi-head">{SVG_ICONS['pulse']} Topic Clusters</div>
-        <div class="kpi-value">{unique_tags}</div>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+def render_share_panel() -> None:
+    """Renders an in-app Share Workspace panel with copyable deep links, QR code, and summary snippet."""
+    current_page = st.session_state.nav_page.split(" (")[0]
+    encoded_page = urllib.parse.quote(current_page)
+    deep_link = f"{PUBLIC_APP_URL}/?page={encoded_page}"
+    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={urllib.parse.quote(PUBLIC_APP_URL)}"
 
-def render_radar_tab(api_key: str) -> None:
-    """Renders the Forgotten Knowledge Discovery & Global Conflict Audit tab."""
-    st.markdown("### ◈ Proactive Forgotten Knowledge & Conflict Radar")
-    st.caption(
-        "Describe what your team is currently debugging or proposing—Echo automatically surfaces "
-        "forgotten past fixes and flags conflicting organizational decisions."
+    total_docs = len(st.session_state.memory)
+    total_decisions = sum(len(r.get("decisions", [])) for r in st.session_state.memory)
+    summary_snippet = (
+        f"Project Echo — Organizational Memory Workspace\n"
+        f"Live App: {PUBLIC_APP_URL}\n"
+        f"Active View ({current_page}): {deep_link}\n"
+        f"Snapshot: {total_docs} memory records, {total_decisions} tracked decisions.\n"
+        f"Source Repo: {GITHUB_REPO_URL}"
     )
 
-    p1, p2, p3 = st.columns(3)
-    if p1.button("◈ Demo: 504 Timeout + Cookie Conflict", use_container_width=True):
-        st.session_state.radar_text = (
-            "Our new Billing API is throwing 504 timeouts under heavy load, "
-            "and our team is proposing we switch back to session cookies for login."
-        )
+    with st.expander("Share Project Echo Workspace", expanded=True):
+        left, right = st.columns([2.5, 1])
+        with left:
+            st.markdown("**Live Public App Link** *(click the copy icon on the right)*")
+            st.code(PUBLIC_APP_URL, language=None)
+
+            st.markdown(f"**Direct Link to `{current_page}` View**")
+            st.code(deep_link, language=None)
+
+            st.markdown("**Ready-to-Paste Team / Judge Message**")
+            st.code(summary_snippet, language=None)
+
+            d1, d2, d3 = st.columns([1.2, 1.2, 0.8])
+            d1.download_button(
+                "Share Brief (.md)",
+                data=build_decision_brief_markdown(st.session_state.memory),
+                file_name="project_echo_brief.md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
+            d2.download_button(
+                "Share Snapshot (.json)",
+                data=build_clean_json_export(st.session_state.memory),
+                file_name="project_echo_snapshot.json",
+                mime="application/json",
+                use_container_width=True,
+            )
+            if d3.button("Close", key="close_share_panel", use_container_width=True):
+                st.session_state.show_share = False
+                st.rerun()
+
+        with right:
+            st.markdown("**Scan to Open on Phone**")
+            st.markdown(
+                f'<div style="background:#FFFFFF;padding:10px;border-radius:10px;display:inline-block;border:1px solid var(--border);">'
+                f'<img src="{qr_url}" width="150" height="150" alt="Project Echo QR Code"/></div>',
+                unsafe_allow_html=True,
+            )
+            st.caption("Judges can scan this QR live during your demo.")
+
+
+def render_ask_echo_view() -> None:
+    st.markdown('<div class="ws-section-title">Ask Echo</div>', unsafe_allow_html=True)
+    st.markdown('<div class="ws-section-sub">Natural-language Q&A grounded strictly in organizational memory with citation verification.</div>', unsafe_allow_html=True)
+
+    q1, q2, q3 = st.columns(3)
+    if q1.button("Why did we switch to JWTs?", use_container_width=True):
+        st.session_state.pending_question = "Why did we switch to JWTs and how did it affect mobile clients?"
         st.rerun()
-    if p2.button("◈ Demo: Legacy Vendor Renewal", use_container_width=True):
-        st.session_state.radar_text = (
-            "Marketing wants to renew our legacy analytics vendor contract to store next quarter's event logs."
-        )
+    if q2.button("How did we fix 504 timeouts?", use_container_width=True):
+        st.session_state.pending_question = "How did we fix checkout API 504 timeouts before?"
         st.rerun()
-    if p3.button("◈ Demo: Redis Catalog Spike", use_container_width=True):
-        st.session_state.radar_text = (
-            "Our recommendation service is seeing 2-second latency spikes whenever the product catalog syncs to Redis."
-        )
+    if q3.button("BigQuery & Redis decisions?", use_container_width=True):
+        st.session_state.pending_question = "Summarize our BigQuery migration and Redis caching decisions."
         st.rerun()
 
-    current_work = st.text_area(
-        "Current Team Activity / Issue / Proposal",
-        value=st.session_state.radar_text,
-        placeholder="Describe an ongoing problem, proposal, or architecture discussion...",
-        height=115,
-    )
+    if not st.session_state.messages:
+        st.info("Use the search bar above or click a starter question to query organizational memory.")
+        return
 
-    b1, b2 = st.columns([1.4, 1.4])
-    if b1.button("✦ Scan Against Historical Memory", use_container_width=True):
-        st.session_state.radar_text = current_work
-        if not api_key:
-            st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
-        elif not current_work.strip():
-            st.warning("Describe a current issue or proposal first.")
-        else:
-            with st.spinner("Scanning historical memory for forgotten solutions & conflicts..."):
-                client = genai.Client(api_key=api_key)
-                found = discover_forgotten_knowledge(client, current_work.strip(), st.session_state.memory)
-            if not found:
-                st.success("No forgotten solutions or conflicting past decisions found for this topic.")
+    for msg in st.session_state.messages[-6:]:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if msg.get("audit"):
+                a = msg["audit"]
+                cites = ", ".join(a["verified_citations"]) if a["verified_citations"] else "None"
+                lens_badge = ROLE_PROFILES.get(msg.get("role_lens", ""), {}).get("badge", "GENERAL LENS")
+                st.markdown(f"""
+                <div class="audit-bar">
+                  <span class="audit-chip">Grounding: {a['confidence']}%</span>
+                  <span class="audit-chip">Citations: {cites}</span>
+                  <span class="audit-chip">Risk: {a['hallucination_risk']}</span>
+                  <span class="audit-chip">Vector Score: {a['top_similarity']}</span>
+                  <span class="audit-chip">{lens_badge}</span>
+                </div>
+                """, unsafe_allow_html=True)
+            if msg.get("ranked"):
+                with st.expander("Semantic Retrieval Scores"):
+                    for rec, score in msg["ranked"]:
+                        score_txt = f"{score:.2f}" if score is not None else "fallback"
+                        st.write(f"- **[{rec['id']}] {rec['title']}** (similarity: `{score_txt}`)")
+
+
+def render_radar_view(api_key: str) -> None:
+    left_col, right_col = st.columns([2.35, 1])
+
+    with left_col:
+        st.markdown('<div class="ws-section-title">Forgotten Radar</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ws-section-sub">Proactively surface forgotten past fixes and flag conflicting decisions before teams repeat work.</div>', unsafe_allow_html=True)
+
+        # Show high-priority records preview cards directly below (just like Option 5 mockup)
+        high_recs = [r for r in st.session_state.memory if r.get("risk_level") == "High"][:2] or st.session_state.memory[:2]
+        if high_recs and not st.session_state.global_audit:
+            st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+            for idx, r in enumerate(high_recs):
+                cls = "alert-solution" if idx == 0 else "alert-conflict"
+                pill = "HISTORICAL FIX" if idx == 0 else "ACTIVE POLICY"
+                tags_html = "".join(f'<span class="tag-pill">{t}</span>' for t in r.get("tags", [])[:3])
+                st.markdown(f"""
+                <div class="echo-alert {cls}">
+                  <div class="echo-alert-top">
+                    <span class="echo-alert-pill">{pill}</span>
+                    <span class="echo-alert-src">{r['id']}  •  {r['title']}</span>
+                  </div>
+                  <div class="echo-alert-body">{r.get('summary', r.get('content', '')[:160])}</div>
+                  <div style="margin-top:6px;">{tags_html}</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+
+
+        p1, p2, p3 = st.columns(3)
+        if p1.button("Demo: 504 + Cookie Conflict", use_container_width=True):
+            st.session_state.radar_text = (
+                "Our new Billing API is throwing 504 timeouts under heavy load, "
+                "and our team is proposing we switch back to session cookies for login."
+            )
+            st.rerun()
+        if p2.button("Demo: Vendor Renewal", use_container_width=True):
+            st.session_state.radar_text = (
+                "Marketing wants to renew our legacy analytics vendor contract to store next quarter's event logs."
+            )
+            st.rerun()
+        if p3.button("Demo: Redis Spike", use_container_width=True):
+            st.session_state.radar_text = (
+                "Our recommendation service is seeing 2-second latency spikes whenever the product catalog syncs to Redis."
+            )
+            st.rerun()
+
+        current_work = st.text_area(
+            "Current Team Activity / Issue / Proposal",
+            value=st.session_state.radar_text,
+            placeholder="Describe an ongoing problem, proposal, or architecture discussion...",
+            height=95,
+        )
+
+        b1, b2 = st.columns(2)
+        if b1.button("Scan Historical Memory", type="primary", use_container_width=True):
+            st.session_state.radar_text = current_work
+            if not api_key:
+                st.error("API key not configured in Streamlit Secrets.")
+            elif not current_work.strip():
+                st.warning("Describe a current issue or proposal first.")
             else:
-                render_echo_alerts(found)
+                with st.spinner("Scanning historical memory..."):
+                    client = genai.Client(api_key=api_key)
+                    found = discover_forgotten_knowledge(client, current_work.strip(), st.session_state.memory)
+                if not found:
+                    st.success("No forgotten solutions or conflicting past decisions found.")
+                else:
+                    render_echo_alerts(found)
 
-    if b2.button("◈ Run Global Memory Evolution & Conflict Audit", use_container_width=True):
-        if not api_key:
-            st.error("API key not found. Open the top-left sidebar (>) to enter your Gemini API key.")
-        else:
-            with st.spinner("Auditing cross-document evolution and conflicts across all records..."):
-                client = genai.Client(api_key=api_key)
-                st.session_state.global_audit = audit_global_conflicts(client, st.session_state.memory)
+        if b2.button("Run Global Conflict Audit", use_container_width=True):
+            if not api_key:
+                st.error("API key not configured in Streamlit Secrets.")
+            else:
+                with st.spinner("Auditing cross-document patterns..."):
+                    client = genai.Client(api_key=api_key)
+                    st.session_state.global_audit = audit_global_conflicts(client, st.session_state.memory)
 
-    if st.session_state.global_audit:
-        st.markdown("#### ◈ Global Cross-Document Audit Findings")
-        for item in st.session_state.global_audit:
-            cat = item.get("category", "Evolution")
-            recs = ", ".join(item.get("records", []))
-            cls = "alert-conflict" if cat == "Conflict" else ("alert-solution" if cat == "Recurring Theme" else "alert-context")
-            st.markdown(f"""
-            <div class="echo-alert {cls}">
-              <div class="echo-alert-top">
-                <span class="echo-alert-pill">{SVG_ICONS['timeline']} {cat.upper()}</span>
-                <span class="echo-alert-src">{item.get('headline', '')} ({recs})</span>
-              </div>
-              <div class="echo-alert-body">{item.get('insight', '')}</div>
-            </div>
-            """, unsafe_allow_html=True)
+        if st.session_state.global_audit:
+            st.markdown("#### Global Cross-Document Findings")
+            for item in st.session_state.global_audit:
+                cat = item.get("category", "Evolution")
+                recs = ", ".join(item.get("records", []))
+                cls = "alert-conflict" if cat == "Conflict" else ("alert-solution" if cat == "Recurring Theme" else "alert-context")
+                st.markdown(f"""
+                <div class="echo-alert {cls}">
+                  <div class="echo-alert-top">
+                    <span class="echo-alert-pill">{cat.upper()}</span>
+                    <span class="echo-alert-src">{item.get('headline', '')} ({recs})</span>
+                  </div>
+                  <div class="echo-alert-body">{item.get('insight', '')}</div>
+                </div>
+                """, unsafe_allow_html=True)
 
-def render_decision_ledger_tab() -> None:
-    """Renders the chronological Organizational Decision Ledger & Export Studio."""
+    with right_col:
+        recent_items = []
+        for rec in sorted(st.session_state.memory, key=lambda x: x.get("date", ""), reverse=True):
+            for dec in rec.get("decisions", []):
+                recent_items.append((rec["id"], dec, rec.get("date", ""), rec.get("owner", "Team")))
+                if len(recent_items) >= 4:
+                    break
+            if len(recent_items) >= 4:
+                break
+
+        rows_html = "".join(
+            f'<div class="insight-item"><div class="insight-item-txt"><b>{rid}:</b> {dec}</div><div class="insight-item-meta">{own} • {dt}</div></div>'
+            for rid, dec, dt, own in recent_items
+        )
+        if not rows_html:
+            rows_html = '<div class="insight-item"><div class="insight-item-meta">No decisions logged yet.</div></div>'
+
+        st.markdown(
+            f'<div class="insight-rail"><div class="insight-rail-title">Recent Ledger Insights</div>'
+            f'<div class="insight-rail-sub">Latest organizational decisions</div>{rows_html}</div>',
+            unsafe_allow_html=True,
+        )
+
+
+def render_decision_ledger_view() -> None:
     h1, h2, h3 = st.columns([2.4, 1, 1])
-    h1.markdown("### ◈ Organizational Decision Ledger")
+    h1.markdown('<div class="ws-section-title">Decision Ledger</div>', unsafe_allow_html=True)
     h2.download_button(
-        "⬇ Export Brief (.md)",
+        "Export Brief (.md)",
         data=build_decision_brief_markdown(st.session_state.memory),
         file_name="project_echo_decision_brief.md",
         mime="text/markdown",
         use_container_width=True,
     )
     h3.download_button(
-        "⬇ Export Decisions (.csv)",
+        "Export CSV (.csv)",
         data=build_decisions_csv(st.session_state.memory),
         file_name="project_echo_decisions.csv",
         mime="text/csv",
         use_container_width=True,
     )
-    st.caption("Chronological log of every extracted organizational decision linked back to its source and owner.")
+    st.markdown('<div class="ws-section-sub">Chronological record of every extracted decision linked to its source document and owner.</div>', unsafe_allow_html=True)
 
     owner_filter = st.selectbox(
-        "Filter decisions by owner",
+        "Filter by owner",
         ["All Owners"] + sorted({r.get("owner", "Unassigned") for r in st.session_state.memory}),
     )
 
@@ -1977,72 +2311,72 @@ def render_decision_ledger_tab() -> None:
             shown += 1
             st.markdown(f"""
             <div class="decision-row">
-              <div class="decision-meta">[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}  •  Owner: {rec.get('owner', 'Unassigned')}</div>
-              <div class="decision-txt">✦ {dec}</div>
+              <div class="decision-meta">[{rec['id']}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}  •  {rec.get('owner', 'Unassigned')}</div>
+              <div class="decision-txt">{dec}</div>
             </div>
             """, unsafe_allow_html=True)
     if shown == 0:
         st.info("No decisions match this filter.")
 
-def render_analytics_tab() -> None:
-    """Renders the 4-chart Analytics suite, Overlap Matrix, and Knowledge Gap Diagnostics."""
-    st.markdown("### ◈ Knowledge Analytics & Coverage Diagnostics")
-    st.caption("Live telemetry across memory sources, entity centrality, decision velocity, and documentation gaps.")
-    render_analytics_charts(st.session_state.memory)
 
-    st.markdown("#### ◈ Cross-Document Overlap & Knowledge Gaps")
+def render_analytics_view(theme_choice: str) -> None:
+    st.markdown('<div class="ws-section-title">Analytics & Knowledge Gaps</div>', unsafe_allow_html=True)
+    st.markdown('<div class="ws-section-sub">Coverage telemetry across sources, connected entities, decision velocity, and documentation gaps.</div>', unsafe_allow_html=True)
+
+    chart_theme = "Light" if theme_choice == "Light" else "Dark"
+    render_analytics_charts(st.session_state.memory, theme_mode=chart_theme)
+
     g1, g2 = st.columns([1.45, 1])
     with g1:
         render_connection_matrix(st.session_state.memory)
     with g2:
         gaps = analyze_knowledge_gaps(st.session_state.memory)
-        missing_txt = ", ".join(gaps["missing_types"]) or "Full source coverage!"
+        missing_txt = ", ".join(gaps["missing_types"]) or "Full coverage"
         single_txt = ", ".join(gaps["single_mention_entities"]) or "None"
         st.markdown(f"""
         <div class="gap-card">
-          <div class="gap-title">◈ Source Coverage Score: {gaps['coverage_pct']}%</div>
-          <div style="font-size:0.88rem; color:#2563EB; line-height:1.55;">
-            <b>Uncaptured Source Channels:</b> {missing_txt}
+          <div class="gap-title">Source Coverage: {gaps['coverage_pct']}%</div>
+          <div style="font-size:0.86rem; color:var(--text-muted); line-height:1.5;">
+            <b>Uncaptured Channels:</b> {missing_txt}
           </div>
         </div>
         <div class="gap-card">
-          <div class="gap-title">◈ Single-Mention Knowledge Silos</div>
-          <div style="font-size:0.88rem; color:#2563EB; line-height:1.55;">
-            Entities appearing in only 1 record (potential institutional memory risk):<br>
-            <b>{single_txt}</b>
+          <div class="gap-title">Single-Mention Knowledge Silos</div>
+          <div style="font-size:0.86rem; color:var(--text-muted); line-height:1.5;">
+            Entities appearing in only 1 record:<br><b>{single_txt}</b>
           </div>
         </div>
         """, unsafe_allow_html=True)
         st.download_button(
-            "⬇ Export Full Memory Snapshot (.json)",
+            "Export Full Snapshot (.json)",
             data=build_clean_json_export(st.session_state.memory),
             file_name="project_echo_memory_snapshot.json",
             mime="application/json",
             use_container_width=True,
         )
 
-def render_graph_tab() -> None:
-    """Renders the interactive Knowledge Graph tab with view-mode filter."""
+
+def render_graph_view(theme_choice: str) -> None:
     c1, c2 = st.columns([2.2, 1.3])
-    c1.markdown("### ◈ Organizational Knowledge Graph")
+    c1.markdown('<div class="ws-section-title">Knowledge Graph</div>', unsafe_allow_html=True)
     graph_mode = c2.selectbox(
-        "Graph Layer Filter",
-        [
-            "Full Graph (Docs + Entities + Tags)",
-            "Documents + Entities Only",
-            "Documents + Tags Only",
-        ],
+        "Layer Filter",
+        ["Full Graph (Docs + Entities + Tags)", "Documents + Entities Only", "Documents + Tags Only"],
         label_visibility="collapsed",
     )
-    st.caption("Deep Navy = Documents  •  Indigo = People / Systems / Teams  •  Royal Violet = Topic Tags (drag, hover, & zoom)")
-    render_knowledge_graph(st.session_state.memory, mode=graph_mode)
+    st.markdown('<div class="ws-section-sub">Charcoal = Documents  •  Emerald = People / Systems / Teams  •  Blue = Topic Tags (drag & zoom)</div>', unsafe_allow_html=True)
+    chart_theme = "Light" if theme_choice == "Light" else "Dark"
+    render_knowledge_graph(st.session_state.memory, mode=graph_mode, theme_mode=chart_theme)
 
-def render_memory_bank_tab(api_key: str = "") -> None:
-    """Renders the searchable, filterable Memory Bank with inline Edit and Delete controls."""
+
+def render_memory_bank_view(api_key: str) -> None:
+    st.markdown('<div class="ws-section-title">Memory Bank</div>', unsafe_allow_html=True)
+    st.markdown('<div class="ws-section-sub">Search, inspect, edit, or delete organizational memory records.</div>', unsafe_allow_html=True)
+
     f1, f2, f3 = st.columns([2.2, 1.1, 0.9])
     search_q = f1.text_input("Filter memory bank", placeholder="Search titles, summaries, entities, tags, or content...")
     all_types = ["All Types"] + sorted({r.get("source_type", "Other") for r in st.session_state.memory})
-    type_filter = f2.selectbox("Filter by source", all_types)
+    type_filter = f2.selectbox("Source Type", all_types)
     risk_filter = f3.selectbox("Risk Level", ["All Risks", "High", "Medium", "Low"])
 
     filtered = [
@@ -2052,45 +2386,38 @@ def render_memory_bank_tab(api_key: str = "") -> None:
         and (
             not search_q.strip()
             or search_q.lower() in " ".join([
-                r.get("title", ""),
-                r.get("content", ""),
-                r.get("summary", ""),
-                r.get("owner", ""),
-                " ".join(r.get("tags", [])),
-                " ".join(r.get("entities", [])),
+                r.get("title", ""), r.get("content", ""), r.get("summary", ""),
+                r.get("owner", ""), " ".join(r.get("tags", [])), " ".join(r.get("entities", [])),
             ]).lower()
         )
     ]
 
     if not filtered:
-        st.info("No memory records match your current filters.")
+        st.info("No memory records match your filters.")
         return
 
     editing_id = st.session_state.get("editing_record_id")
-
     for rec in filtered:
         rec_id = rec["id"]
         risk = rec.get("risk_level", "Low")
         risk_cls = "risk-high" if risk == "High" else ("risk-medium" if risk == "Medium" else "risk-low")
 
         with st.expander(
-            f"[{rec_id}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}  •  {rec.get('owner', 'Unassigned')}",
+            f"[{rec_id}] {rec['title']}  •  {rec['source_type']}  •  {rec['date']}",
             expanded=(editing_id == rec_id),
         ):
             if editing_id == rec_id:
-                st.markdown("#### Edit Record")
                 e1, e2, e3 = st.columns([2, 1.1, 0.9])
                 new_title = e1.text_input("Title", value=rec.get("title", ""), key=f"edit_title_{rec_id}")
                 curr_type = rec.get("source_type", SOURCE_TYPES[0])
                 type_idx = SOURCE_TYPES.index(curr_type) if curr_type in SOURCE_TYPES else 0
                 new_type = e2.selectbox("Source Type", SOURCE_TYPES, index=type_idx, key=f"edit_type_{rec_id}")
                 new_owner = e3.text_input("Owner", value=rec.get("owner", "Unassigned"), key=f"edit_owner_{rec_id}")
-
                 new_summary = st.text_input("Summary", value=rec.get("summary", ""), key=f"edit_sum_{rec_id}")
-                new_content = st.text_area("Content", value=rec.get("content", ""), height=130, key=f"edit_cnt_{rec_id}")
+                new_content = st.text_area("Content", value=rec.get("content", ""), height=120, key=f"edit_cnt_{rec_id}")
 
                 sc1, sc2, _ = st.columns([1, 1, 2.5])
-                if sc1.button("Save Changes", key=f"save_edit_{rec_id}", use_container_width=True):
+                if sc1.button("Save Changes", type="primary", key=f"save_edit_{rec_id}", use_container_width=True):
                     for item in st.session_state.memory:
                         if item["id"] == rec_id:
                             item["title"] = new_title.strip() or item["title"]
@@ -2098,7 +2425,7 @@ def render_memory_bank_tab(api_key: str = "") -> None:
                             item["owner"] = new_owner.strip() or "Unassigned"
                             item["summary"] = new_summary.strip()
                             item["content"] = new_content.strip()
-                            item["embedding"] = None  # Refresh vector on next retrieval
+                            item["embedding"] = None
                             if api_key:
                                 try:
                                     client = genai.Client(api_key=api_key)
@@ -2108,40 +2435,33 @@ def render_memory_bank_tab(api_key: str = "") -> None:
                             break
                     save_memory(st.session_state.memory)
                     st.session_state.editing_record_id = None
-                    st.success(f"Updated {rec_id}!")
                     st.rerun()
-
                 if sc2.button("Cancel", key=f"cancel_edit_{rec_id}", use_container_width=True):
                     st.session_state.editing_record_id = None
                     st.rerun()
             else:
                 st.markdown(
-                    f"**Risk Level:** <span class='{risk_cls}'>{risk}</span>  |  **Owner:** {rec.get('owner', 'Unassigned')}",
+                    f"**Risk:** <span class='{risk_cls}'>{risk}</span>  |  **Owner:** {rec.get('owner', 'Unassigned')}",
                     unsafe_allow_html=True,
                 )
                 if rec.get("summary"):
-                    st.markdown(f"**AI Summary:** {rec['summary']}")
+                    st.markdown(f"**Summary:** {rec['summary']}")
                 if rec.get("decisions"):
-                    st.markdown("**Key Decisions:** " + " • ".join(rec["decisions"]))
+                    st.markdown("**Decisions:** " + " • ".join(rec["decisions"]))
                 if rec.get("entities"):
-                    ent_html = "".join(f'<span class="entity-pill">{e}</span>' for e in rec["entities"])
-                    st.markdown(ent_html, unsafe_allow_html=True)
+                    st.markdown("".join(f'<span class="entity-pill">{e}</span>' for e in rec["entities"]), unsafe_allow_html=True)
                 if rec.get("tags"):
-                    tag_html = "".join(f'<span class="tag-pill">#{t}</span>' for t in rec["tags"])
-                    st.markdown(tag_html, unsafe_allow_html=True)
+                    st.markdown("".join(f'<span class="tag-pill">#{t}</span>' for t in rec["tags"]), unsafe_allow_html=True)
                 st.markdown("---")
                 st.write(rec["content"])
 
                 ac1, ac2, _ = st.columns([0.85, 0.85, 3.3])
-                if ac1.button("✎ Edit", key=f"btn_edit_{rec_id}", use_container_width=True):
+                if ac1.button("Edit", key=f"btn_edit_{rec_id}", use_container_width=True):
                     st.session_state.editing_record_id = rec_id
                     st.rerun()
-                if ac2.button("✕ Delete", key=f"btn_del_{rec_id}", use_container_width=True):
+                if ac2.button("Delete", key=f"btn_del_{rec_id}", use_container_width=True):
                     st.session_state.memory = [m for m in st.session_state.memory if m["id"] != rec_id]
                     save_memory(st.session_state.memory)
-                    if st.session_state.get("editing_record_id") == rec_id:
-                        st.session_state.editing_record_id = None
-                    st.success(f"Deleted {rec_id}.")
                     st.rerun()
 
 
@@ -2149,25 +2469,30 @@ def render_memory_bank_tab(api_key: str = "") -> None:
 # 11. APPLICATION ENTRYPOINT
 # =============================================================================
 
-def render_futuristic_intro_splash() -> None:
-    """Plays a sleek 2.3-second futuristic boot/loading intro once per session."""
+
+def render_intro_splash() -> None:
+    """Plays a sleek 3.4-second matte-graphite & emerald boot intro once per session."""
     if st.session_state.get("intro_played"):
         return
     st.session_state.intro_played = True
     st.markdown(f"""
     <style>
-      @keyframes introFadeOut {{
-        0%, 82% {{ opacity: 1; visibility: visible; }}
+      @keyframes echoSplashOut {{
+        0%, 80% {{ opacity: 1; visibility: visible; }}
         100%    {{ opacity: 0; visibility: hidden; pointer-events: none; }}
       }}
-      @keyframes introBarFill {{
-        0%   {{ width: 0%; }}
-        45%  {{ width: 62%; }}
-        100% {{ width: 100%; }}
-      }}
-      @keyframes introRingSpin {{
+      @keyframes echoRingSpin {{
         0%   {{ transform: rotate(0deg); }}
         100% {{ transform: rotate(360deg); }}
+      }}
+      @keyframes echoBarLoad {{
+        0%   {{ width: 0%; }}
+        55%  {{ width: 68%; }}
+        100% {{ width: 100%; }}
+      }}
+      @keyframes echoFadeSlide {{
+        0%   {{ opacity: 0; transform: translateY(10px); }}
+        100% {{ opacity: 1; transform: translateY(0); }}
       }}
       .echo-splash {{
         position: fixed;
@@ -2178,67 +2503,68 @@ def render_futuristic_intro_splash() -> None:
         align-items: center;
         justify-content: center;
         background:
-          radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.20) 0%, transparent 45%),
-          radial-gradient(circle at 60% 60%, rgba(139, 92, 246, 0.12) 0%, transparent 40%),
-          #03050F;
-        animation: introFadeOut 4.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          radial-gradient(circle at 50% 44%, rgba(16, 185, 129, 0.12) 0%, transparent 46%),
+          #0E0F11;
+        animation: echoSplashOut 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         pointer-events: none;
       }}
-      .splash-ring {{
-        width: 78px;
-        height: 78px;
+      .echo-splash-ring {{
+        width: 72px;
+        height: 72px;
         border-radius: 50%;
-        border: 2px solid rgba(99, 102, 241, 0.18);
-        border-top-color: #6366F1;
-        border-right-color: #8B5CF6;
+        border: 1.5px solid rgba(255, 255, 255, 0.10);
+        border-top-color: #10B981;
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 0 36px rgba(99, 102, 241, 0.35);
-        animation: introRingSpin 2.4s linear infinite;
-        margin-bottom: 1.2rem;
+        box-shadow: 0 0 32px rgba(16, 185, 129, 0.22);
+        animation: echoRingSpin 2.2s linear infinite;
+        margin-bottom: 1.25rem;
       }}
-      .splash-title {{
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 2.6rem;
+      .echo-splash-title {{
+        font-family: 'Inter', sans-serif;
+        font-size: 2.15rem;
         font-weight: 700;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.10em;
         text-transform: uppercase;
-        background: linear-gradient(90deg, #FFFFFF, #818CF8, #2563EB, #8B5CF6);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+        color: #F4F4F5;
         margin: 0;
+        animation: echoFadeSlide 0.7s ease both;
       }}
-      .splash-sub {{
-        font-size: 0.78rem;
+      .echo-splash-sub {{
+        font-size: 0.72rem;
         letter-spacing: 0.22em;
         text-transform: uppercase;
-        color: #818CF8;
+        color: #10B981;
         margin-top: 0.45rem;
-        opacity: 0.9;
+        animation: echoFadeSlide 0.95s ease both;
       }}
-      .splash-track {{
-        width: 260px;
-        height: 4px;
+      .echo-splash-track {{
+        width: 240px;
+        height: 3px;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.08);
         overflow: hidden;
-        margin-top: 1.35rem;
-        border: 1px solid rgba(99, 102, 241, 0.22);
+        margin-top: 1.4rem;
       }}
-      .splash-fill {{
+      .echo-splash-fill {{
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #6366F1, #2563EB, #8B5CF6);
-        box-shadow: 0 0 16px #6366F1;
-        animation: introBarFill 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        background: linear-gradient(90deg, #059669, #10B981, #34D399);
+        animation: echoBarLoad 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }}
+      @media (max-width: 768px) {{
+        .echo-splash-ring {{ width: 60px; height: 60px; }}
+        .echo-splash-title {{ font-size: 1.55rem; }}
+        .echo-splash-sub {{ font-size: 0.64rem; letter-spacing: 0.14em; }}
+        .echo-splash-track {{ width: 190px; }}
       }}
     </style>
     <div class="echo-splash">
-      <div class="splash-ring">{SVG_ICONS['brain']}</div>
-      <div class="splash-title">Project Echo</div>
-      <div class="splash-sub">Initializing Semantic Memory Core</div>
-      <div class="splash-track"><div class="splash-fill"></div></div>
+      <div class="echo-splash-ring">{SVG_ICONS['brain']}</div>
+      <div class="echo-splash-title">Project Echo</div>
+      <div class="echo-splash-sub">Initializing Organizational Memory</div>
+      <div class="echo-splash-track"><div class="echo-splash-fill"></div></div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -2246,58 +2572,47 @@ def render_futuristic_intro_splash() -> None:
 def main() -> None:
     st.set_page_config(
         page_title="Project Echo",
-        page_icon="◈",
+        page_icon="●",
         layout="wide",
-        initial_sidebar_state="collapsed",
+        initial_sidebar_state="expanded",
     )
-    inject_futuristic_css()
     init_session_state()
-    render_futuristic_intro_splash()
-    api_key = resolve_api_key()
+    render_intro_splash()
+    api_key = get_silent_api_key()
+    selected_page, theme_choice = render_sidebar(api_key)
+    inject_workspace_css(theme_choice)
 
-    # Hero Banner
-    st.markdown(f"""
-    <div class="echo-hero">
-      <div class="hero-brand">{SVG_ICONS['brain']}<h1 class="echo-title">Project Echo</h1></div>
-      <p class="echo-subtitle">Search organizational memory, upload new context, surface forgotten solutions, and audit every decision with live vector intelligence.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-
-    # Top Search / Ask Echo Hub
-    render_top_search_hub(api_key)
-
-    # Full-Width Upload & Ingestion Hub
-    render_wide_ingestion_hub(api_key)
-
-    # Automatic Proactive Echo Alerts (on latest upload)
-    if st.session_state.latest_alerts:
-        st.markdown("### ◈ Proactive Echo Alerts (from your latest upload)")
-        render_echo_alerts(st.session_state.latest_alerts)
-
-    # 4 Animated KPI Cards
+    # Top Search Bar + 4 Flat KPI Tiles
+    render_top_search_bar(api_key)
     render_kpi_strip(st.session_state.memory)
 
-    # Main Centered Navigation Tabs
-    total_docs = len(st.session_state.memory)
-    tab_radar, tab_decisions, tab_analytics, tab_graph, tab_memory = st.tabs([
-        "◈ Forgotten Radar",
-        "◈ Decision Ledger",
-        "◈ Analytics",
-        "◈ Knowledge Graph",
-        f"◈ Memory Bank ({total_docs})",
-    ])
+    # Multi-File Upload Panel (opens when "+ Add Memory" is clicked)
+    if st.session_state.show_uploader:
+        render_wide_ingestion_hub(api_key)
 
-    with tab_radar:
-        render_radar_tab(api_key)
-    with tab_decisions:
-        render_decision_ledger_tab()
-    with tab_analytics:
-        render_analytics_tab()
-    with tab_graph:
-        render_graph_tab()
-    with tab_memory:
-        render_memory_bank_tab(api_key)
+    # Share Workspace Panel (opens when "Share Workspace" is clicked)
+    if st.session_state.show_share:
+        render_share_panel()
+
+    # Proactive Echo Alerts from latest upload
+    if st.session_state.latest_alerts:
+        st.markdown("#### Proactive Echo Alerts (Latest Upload)")
+        render_echo_alerts(st.session_state.latest_alerts)
+
+    # Active Workspace View
+    if selected_page == "Ask Echo":
+        render_ask_echo_view()
+    elif selected_page == "Forgotten Radar":
+        render_radar_view(api_key)
+    elif selected_page == "Decision Ledger":
+        render_decision_ledger_view()
+    elif selected_page == "Analytics":
+        render_analytics_view(theme_choice)
+    elif selected_page == "Knowledge Graph":
+        render_graph_view(theme_choice)
+    else:
+        render_memory_bank_view(api_key)
+
 
 if __name__ == "__main__":
     main()

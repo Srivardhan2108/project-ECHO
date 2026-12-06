@@ -2470,103 +2470,185 @@ def render_memory_bank_view(api_key: str) -> None:
 # =============================================================================
 
 
-def render_intro_splash() -> None:
-    """Plays a sleek 3.4-second matte-graphite & emerald boot intro once per session."""
-    if st.session_state.get("intro_played"):
-        return
-    st.session_state.intro_played = True
+def render_live_launch_screen() -> bool:
+    """Renders a live, animated full-screen launch screen that stays active until any key press or mouse click."""
+    if st.session_state.get("entered_app", False):
+        return True
+
     st.markdown(f"""
     <style>
-      @keyframes echoSplashOut {{
-        0%, 80% {{ opacity: 1; visibility: visible; }}
-        100%    {{ opacity: 0; visibility: hidden; pointer-events: none; }}
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+      header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="collapsedControl"] {{
+        display: none !important;
       }}
-      @keyframes echoRingSpin {{
+      .stApp {{
+        background:
+          radial-gradient(circle at 50% 42%, rgba(16, 185, 129, 0.16) 0%, transparent 48%),
+          radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+          #0B0C0E !important;
+        overflow: hidden !important;
+      }}
+      .block-container {{
+        padding: 0 !important;
+        max-width: 100% !important;
+        min-height: 100vh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }}
+      @keyframes orbitSpin {{
         0%   {{ transform: rotate(0deg); }}
         100% {{ transform: rotate(360deg); }}
       }}
-      @keyframes echoBarLoad {{
-        0%   {{ width: 0%; }}
-        55%  {{ width: 68%; }}
-        100% {{ width: 100%; }}
+      @keyframes orbitSpinRev {{
+        0%   {{ transform: rotate(360deg); }}
+        100% {{ transform: rotate(0deg); }}
       }}
-      @keyframes echoFadeSlide {{
-        0%   {{ opacity: 0; transform: translateY(10px); }}
-        100% {{ opacity: 1; transform: translateY(0); }}
+      @keyframes logoBreathe {{
+        0%, 100% {{ transform: scale(1); filter: drop-shadow(0 0 14px rgba(16, 185, 129, 0.45)); }}
+        50%      {{ transform: scale(1.08); filter: drop-shadow(0 0 28px rgba(16, 185, 129, 0.85)); }}
       }}
-      .echo-splash {{
-        position: fixed;
-        inset: 0;
-        z-index: 999999;
+      @keyframes promptPulse {{
+        0%, 100% {{ opacity: 0.45; transform: translateY(0); }}
+        50%      {{ opacity: 1; transform: translateY(-2px); }}
+      }}
+      .launch-stage {{
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background:
-          radial-gradient(circle at 50% 44%, rgba(16, 185, 129, 0.12) 0%, transparent 46%),
-          #0E0F11;
-        animation: echoSplashOut 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        pointer-events: none;
+        text-align: center;
+        padding: 2rem 1.5rem 1rem 1.5rem;
+        user-select: none;
       }}
-      .echo-splash-ring {{
-        width: 72px;
-        height: 72px;
-        border-radius: 50%;
-        border: 1.5px solid rgba(255, 255, 255, 0.10);
-        border-top-color: #10B981;
+      .logo-orbit-wrap {{
+        position: relative;
+        width: 126px;
+        height: 126px;
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 0 32px rgba(16, 185, 129, 0.22);
-        animation: echoRingSpin 2.2s linear infinite;
-        margin-bottom: 1.25rem;
+        margin-bottom: 1.8rem;
       }}
-      .echo-splash-title {{
+      .orbit-outer {{
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 255, 255, 0.08);
+        border-top-color: #10B981;
+        border-right-color: rgba(16, 185, 129, 0.35);
+        box-shadow: 0 0 42px rgba(16, 185, 129, 0.22);
+        animation: orbitSpin 5.5s linear infinite;
+      }}
+      .orbit-inner {{
+        position: absolute;
+        inset: 14px;
+        border-radius: 50%;
+        border: 1px dashed rgba(16, 185, 129, 0.35);
+        animation: orbitSpinRev 9s linear infinite;
+      }}
+      .logo-core {{
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: #141517;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: logoBreathe 3.2s ease-in-out infinite;
+      }}
+      .launch-title {{
         font-family: 'Inter', sans-serif;
-        font-size: 2.15rem;
+        font-size: 2.75rem;
         font-weight: 700;
-        letter-spacing: 0.10em;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
         color: #F4F4F5;
         margin: 0;
-        animation: echoFadeSlide 0.7s ease both;
       }}
-      .echo-splash-sub {{
-        font-size: 0.72rem;
+      .launch-sub {{
+        font-family: 'Inter', sans-serif;
+        font-size: 0.88rem;
         letter-spacing: 0.22em;
         text-transform: uppercase;
         color: #10B981;
-        margin-top: 0.45rem;
-        animation: echoFadeSlide 0.95s ease both;
+        margin-top: 0.65rem;
       }}
-      .echo-splash-track {{
-        width: 240px;
-        height: 3px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        overflow: hidden;
-        margin-top: 1.4rem;
+      .launch-prompt {{
+        margin-top: 2.4rem;
+        font-size: 0.78rem;
+        letter-spacing: 0.20em;
+        text-transform: uppercase;
+        color: #A1A1AA;
+        animation: promptPulse 2.2s ease-in-out infinite;
       }}
-      .echo-splash-fill {{
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #059669, #10B981, #34D399);
-        animation: echoBarLoad 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      /* Style the Enter button cleanly */
+      div.stButton > button {{
+        margin: 0.9rem auto 0 auto !important;
+        display: block !important;
+        padding: 0.6rem 2.1rem !important;
+        border-radius: 999px !important;
+        background: rgba(16, 185, 129, 0.14) !important;
+        border: 1px solid rgba(16, 185, 129, 0.50) !important;
+        color: #ECFDF5 !important;
+        font-size: 0.84rem !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.08em !important;
+        transition: all 0.25s ease !important;
+      }}
+      div.stButton > button:hover {{
+        background: #10B981 !important;
+        color: #0B0C0E !important;
+        box-shadow: 0 0 28px rgba(16, 185, 129, 0.45) !important;
       }}
       @media (max-width: 768px) {{
-        .echo-splash-ring {{ width: 60px; height: 60px; }}
-        .echo-splash-title {{ font-size: 1.55rem; }}
-        .echo-splash-sub {{ font-size: 0.64rem; letter-spacing: 0.14em; }}
-        .echo-splash-track {{ width: 190px; }}
+        .launch-title {{ font-size: 1.85rem; letter-spacing: 0.10em; }}
+        .launch-sub {{ font-size: 0.7rem; letter-spacing: 0.14em; }}
       }}
     </style>
-    <div class="echo-splash">
-      <div class="echo-splash-ring">{SVG_ICONS['brain']}</div>
-      <div class="echo-splash-title">Project Echo</div>
-      <div class="echo-splash-sub">Initializing Organizational Memory</div>
-      <div class="echo-splash-track"><div class="echo-splash-fill"></div></div>
+    <div class="launch-stage">
+      <div class="logo-orbit-wrap">
+        <div class="orbit-outer"></div>
+        <div class="orbit-inner"></div>
+        <div class="logo-core">{SVG_ICONS['brain']}</div>
+      </div>
+      <h1 class="launch-title">Project Echo</h1>
+      <div class="launch-sub">Organizational Memory &amp; Decision Intelligence</div>
+      <div class="launch-prompt">Press any key or click anywhere to enter</div>
     </div>
     """, unsafe_allow_html=True)
+
+    _, mid_btn, _ = st.columns([1.4, 1, 1.4])
+    if mid_btn.button("Enter Workspace  →", key="echo_launch_enter_btn", use_container_width=True):
+        st.session_state.entered_app = True
+        st.rerun()
+
+    # Live JS listener: pressing ANY key or clicking ANYWHERE triggers the Enter button immediately
+    components.html("""
+    <script>
+      (function() {
+        const doc = window.parent.document;
+        let triggered = false;
+        function enterApp() {
+          if (triggered) return;
+          const btns = doc.querySelectorAll('button');
+          for (const b of btns) {
+            if (b.innerText && b.innerText.includes('Enter Workspace')) {
+              triggered = true;
+              b.click();
+              break;
+            }
+          }
+        }
+        doc.addEventListener('keydown', enterApp, { once: true });
+        doc.addEventListener('pointerdown', enterApp, { once: true });
+      })();
+    </script>
+    """, height=0)
+
+    return False
 
 
 def main() -> None:
@@ -2577,7 +2659,8 @@ def main() -> None:
         initial_sidebar_state="expanded",
     )
     init_session_state()
-    render_intro_splash()
+    if not render_live_launch_screen():
+        return
     api_key = get_silent_api_key()
     selected_page, theme_choice = render_sidebar(api_key)
     inject_workspace_css(theme_choice)
